@@ -1,0 +1,58 @@
+package osu
+
+import (
+	"bufio"
+	"io"
+	"log/slog"
+)
+
+func HandleConnection(adapter io.ReadWriteCloser, identifier string) {
+	client := OsuClient{
+		Logger:     slog.Default().With("component", identifier),
+		Identifier: identifier,
+	}
+	client.adapter = adapter
+
+	scanner := bufio.NewScanner(adapter)
+
+	scanner.Scan()
+	username := scanner.Text()
+
+	scanner.Scan()
+	password := scanner.Text()
+
+	scanner.Scan()
+	clientInfo := scanner.Text()
+
+	if err := scanner.Err(); err != nil {
+		client.Logger.Error("Failed to read login data", "err", err)
+		return
+	}
+
+	success := client.OnLoginReceived(
+		username,
+		password,
+		clientInfo,
+	)
+	if !success {
+		return
+	}
+	if client.io == nil {
+		client.Logger.Error("Client io interface is nil, can't continue!")
+		return
+	}
+
+	for {
+		packet, err := client.io.ReadPacket(adapter)
+		if err != nil {
+			client.Logger.Error("Failed to read packet", "err", err)
+			return
+		}
+
+		err = client.OnPacketReceived(packet)
+		if err != nil {
+			client.Logger.Error("Failed to handle packet", "err", err)
+			// TODO: Send server error
+		}
+	}
+}

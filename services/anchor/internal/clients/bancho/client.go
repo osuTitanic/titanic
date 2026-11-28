@@ -1,6 +1,8 @@
 package bancho
 
 import (
+	"log/slog"
+
 	"github.com/osuTitanic/titanic/internal/constants"
 	"github.com/osuTitanic/titanic/internal/schemas"
 	"github.com/osuTitanic/titanic/services/anchor/internal/models"
@@ -23,6 +25,9 @@ type Client interface {
 
 type ClientBase struct {
 	Client
+
+	Identifier string
+	Logger     *slog.Logger
 
 	user  *schemas.User
 	stats [constants.ModeCount]*schemas.Stats

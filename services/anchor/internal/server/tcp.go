@@ -36,6 +36,11 @@ func (s *TcpServer) Serve(bind string) error {
 	}
 	defer listener.Close()
 
+	s.logger.Info(
+		"Listening for connections",
+		"bind", bind,
+	)
+
 	for {
 		conn, err := listener.Accept()
 		if err != nil {

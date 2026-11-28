@@ -1,37 +1,24 @@
 package main
 
 import (
-	"bufio"
-	"io"
 	"log/slog"
 	"os"
 
+	"github.com/osuTitanic/titanic/services/anchor/internal/clients/osu"
 	"github.com/osuTitanic/titanic/services/anchor/internal/server"
+
+	"github.com/osuTitanic/titanic/internal/logging"
 )
 
 func main() {
-	tcp := server.NewTcpServer("echo server", func(adapter io.ReadWriteCloser, identifier string) {
-		slog.Info(
-			"connection handled",
-			"identifier", identifier,
-		)
+	logging.SetDefault("titanic", slog.LevelDebug)
 
-		for {
-			reader := bufio.NewReader(adapter)
-			message, err := reader.ReadString('\n')
-			if err != nil {
-				slog.Warn("read error", "err", err)
-				return
-			}
+	osuTcp := server.NewTcpServer("OsuTcpServer", osu.HandleConnection)
+	err := osuTcp.Serve(":13382")
+	// TODO: serve on other ports
 
-			slog.Info("message received", "msg", message)
-			adapter.Write([]byte("echo: " + message))
-		}
-	})
-
-	err := tcp.Serve(":8080")
 	if err != nil {
-		slog.Error("failed to serve", "err", "err")
+		slog.Error("Failed to start server", "err", err)
 		os.Exit(1)
 	}
 }
