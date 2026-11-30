@@ -2,6 +2,7 @@ package osu
 
 import (
 	"io"
+	"time"
 
 	"github.com/Lekuruu/chio-go/pkg/chio"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
@@ -25,6 +26,9 @@ type OsuClient struct {
 	capabilities.Multiplayer
 	capabilities.MultiplayerObserver
 
+	Info         *ClientInfo
+	LastResponse time.Time
+
 	adapter io.ReadWriteCloser
 	io      *chio.Client
 }
@@ -37,8 +41,37 @@ func (client *OsuClient) OnLoginReceived(username string, password string, clien
 		"client", clientInfo,
 	)
 
-	// TODO: parse client info & sent version to assign client io
-	client.io = chio.GetClient(2013802)
+	info, err := NewClientInfo(clientInfo)
+	if err != nil {
+		client.Logger.Error("Failed to parse client", "err", err)
+		return false
+	}
+
+	// Some sanity checks to see if the clients are valid
+	if info.SupportsClientHash() && info.Identifier.EmptyAdapters() {
+		client.Logger.Warn("Client sent empty adapters hash, despite supporting client hashes")
+		return false
+	}
+	if info.SupportsUniqueIDs() && info.Identifier.UnknownUniqueIDs() {
+		client.Logger.Warn("Client sent unknown unique ids, despite supporting unique ids")
+		return false
+	}
+
+	// TODO: mcosu handler
+
+	client.Logger.Info(
+		"Login attempt",
+		"username", username,
+		"version", info.Version.String(),
+	)
+	client.Info = info
+	client.LastResponse = time.Now()
+
+	client.io = chio.GetClient(info.Version.Build)
+	if client.io == nil {
+		client.Logger.Error("Failed to find chio client")
+		return false
+	}
 
 	// TODO: login handler
 	client.io.WriteLoginReply(client.adapter, 2)
