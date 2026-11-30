@@ -31,7 +31,6 @@ type ClientBase struct {
 
 	user  *schemas.User
 	stats [constants.ModeCount]*schemas.Stats
-	mode  constants.Mode
 
 	timezone  int8
 	country   string // 2-letter country code
@@ -39,13 +38,30 @@ type ClientBase struct {
 	longitude float32
 	latitude  float32
 
-	statusAction          uint8 // TODO: Would be nice to have strict types for this, but chio won't like that I think ?
+	statusAction          uint8
 	statusText            string
-	statusMods            uint32
-	statusMode            uint8
+	statusMods            constants.Mods
+	statusMode            constants.Mode
 	statusBeatmapChecksum string
 	statusBeatmapId       int32
 }
+
+func (client *ClientBase) ApplyUser(user *schemas.User, mode constants.Mode) {
+	if user == nil {
+		panic("user is nil")
+	}
+	client.user = user
+	client.statusMode = mode
+
+	if len(user.Stats) != constants.ModeCount {
+		return
+	}
+	client.stats = [4]*schemas.Stats(user.Stats)
+}
+
+/*
+ * Info
+ */
 
 func (client *ClientBase) Id() int32 {
 	if client.user == nil {
@@ -106,10 +122,10 @@ func (client *ClientBase) CurrentStats() *schemas.Stats {
 	if len(client.stats) < constants.ModeCount {
 		return nil
 	}
-	if !client.mode.Valid() {
+	if client.statusMode > constants.ModeCount-1 {
 		return nil
 	}
-	return client.stats[client.mode]
+	return client.stats[client.statusMode]
 }
 
 func (client *ClientBase) Rank() int32 {
@@ -167,8 +183,8 @@ func (client *ClientBase) PP() uint16 {
 func (client *ClientBase) ApplyStatus(status models.UserStatus) {
 	client.statusAction = status.Action()
 	client.statusText = status.Text()
-	client.statusMods = status.Mods()
-	client.statusMode = status.Mode()
+	client.statusMods = constants.Mods(status.Mods())
+	client.statusMode = constants.Mode(status.Mode())
 	client.statusBeatmapChecksum = status.BeatmapChecksum()
 	client.statusBeatmapId = status.BeatmapId()
 }
@@ -182,11 +198,17 @@ func (client *ClientBase) Text() string {
 }
 
 func (client *ClientBase) Mods() uint32 {
-	return client.statusMods
+	if !client.statusMods.Valid() {
+		return 0
+	}
+	return uint32(client.statusMods)
 }
 
 func (client *ClientBase) Mode() uint8 {
-	return client.statusMode
+	if !client.statusMode.Valid() {
+		return 0
+	}
+	return uint8(client.statusMode)
 }
 
 func (client *ClientBase) BeatmapChecksum() string {

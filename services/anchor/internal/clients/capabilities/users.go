@@ -1,6 +1,10 @@
 package capabilities
 
-import "github.com/osuTitanic/titanic/services/anchor/internal/models"
+import (
+	"time"
+
+	"github.com/osuTitanic/titanic/services/anchor/internal/models"
+)
 
 type Presence interface {
 	DeliverUserPresence([]models.UserInfo) error
@@ -17,6 +21,7 @@ type Friends interface {
 
 type Notifications interface {
 	DeliverAnnouncement(string) error
-	DeliverRestrictionNotice(int) error
-	DeliverRestartNotice(int) error
+	DeliverRestartNotice(time.Duration) error
+	DeliverInfringementDuration(time.Duration) error
+	DeliverError(int32, string) error
 }

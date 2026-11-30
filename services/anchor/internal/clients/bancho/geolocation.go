@@ -7,8 +7,8 @@ import (
 	"github.com/osuTitanic/titanic/internal/location"
 )
 
-func (client *ClientBase) UpdateGeolocation(ip string, displayCity bool, provider location.Provider) error {
-	geo, err := provider.Resolve(ip)
+func (client *ClientBase) UpdateGeolocation(showCity bool, provider location.Provider) error {
+	geo, err := provider.Resolve(client.Identifier)
 	if err != nil {
 		return err
 	}
@@ -23,7 +23,7 @@ func (client *ClientBase) UpdateGeolocation(ip string, displayCity bool, provide
 	client.latitude = float32(coarseLat)
 	client.longitude = float32(coarseLon)
 
-	if displayCity {
+	if showCity {
 		// use precise lat / lon for when client enables city sharing
 		client.city = geo.City
 		client.latitude = float32(geo.Latitude)
