@@ -6,26 +6,28 @@ import (
 	"net"
 )
 
-type TcpServer struct {
-	handler ConnectionHandler
-	logger  *slog.Logger
+type TcpServer[C any] struct {
+	handler        ConnectionHandler[C]
+	logger         *slog.Logger
+	contextFactory func() C
 }
 
-func NewTcpServer(name string, handler ConnectionHandler) *TcpServer {
-	return &TcpServer{
-		logger:  slog.Default().With("component", name),
-		handler: handler,
+func NewTcpServer[C any](name string, handler ConnectionHandler[C], contextFactory func() C) *TcpServer[C] {
+	return &TcpServer[C]{
+		logger:         slog.Default().With("component", name),
+		handler:        handler,
+		contextFactory: contextFactory,
 	}
 }
 
-func (s *TcpServer) SetConnectionHandler(handler ConnectionHandler) {
+func (s *TcpServer[C]) SetConnectionHandler(handler ConnectionHandler[C]) {
 	if handler == nil {
 		panic("handler is nil")
 	}
 	s.handler = handler
 }
 
-func (s *TcpServer) Serve(bind string) error {
+func (s *TcpServer[C]) Serve(bind string) error {
 	if s.handler == nil {
 		return errors.New("connection handler not set")
 	}
@@ -52,7 +54,7 @@ func (s *TcpServer) Serve(bind string) error {
 		//		 No idea if that is more efficient. Would have to benchmark.
 		go func() {
 			defer conn.Close()
-			s.handler(conn, conn.RemoteAddr().String())
+			s.handler(conn, conn.RemoteAddr().String(), s.contextFactory())
 		}()
 	}
 }

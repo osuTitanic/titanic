@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/Lekuruu/chio-go/pkg/chio"
+	"github.com/osuTitanic/titanic/internal/state"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/capabilities"
 )
@@ -34,7 +35,12 @@ type OsuClient struct {
 	io      *chio.Client
 }
 
-func (client *OsuClient) OnLoginReceived(username string, password string, clientInfo string) bool {
+func (client *OsuClient) OnLoginReceived(
+	username string,
+	password string,
+	clientInfo string,
+	app *state.State,
+) bool {
 	client.Logger.Debug(
 		"Login received",
 		"username", username,
@@ -74,12 +80,17 @@ func (client *OsuClient) OnLoginReceived(username string, password string, clien
 		return false
 	}
 
+	client.io.WriteProtocolNegotiation(
+		client.adapter,
+		int32(client.io.ProtocolVersion),
+	)
+
 	// TODO: login handler
 	client.io.WriteLoginReply(client.adapter, 2)
 	return true
 }
 
-func (client *OsuClient) OnPacketReceived(packet *chio.BanchoPacket) error {
+func (client *OsuClient) OnPacketReceived(packet *chio.BanchoPacket, app *state.State) error {
 	client.Logger.Debug(
 		"Packet received",
 		"id", packet.Id,
