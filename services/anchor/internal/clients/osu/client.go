@@ -1,6 +1,7 @@
 package osu
 
 import (
+	"cmp"
 	"io"
 	"time"
 
@@ -67,7 +68,7 @@ func (client *OsuClient) OnLoginReceived(username string, password string, clien
 	client.Info = info
 	client.LastResponse = time.Now()
 
-	client.io = chio.GetClient(info.Version.Build)
+	client.io = chio.GetClient(cmp.Or(info.ProtocolVersion, info.Version.Build))
 	if client.io == nil {
 		client.Logger.Error("Failed to find chio client")
 		return false
