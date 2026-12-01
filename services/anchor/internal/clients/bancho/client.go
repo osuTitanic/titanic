@@ -107,11 +107,11 @@ func (client *ClientBase) City() string {
 }
 
 func (client *ClientBase) Longitude() float32 {
-	return client.longitude // TODO: automatically reduce precision based on if city was provided
+	return client.longitude
 }
 
 func (client *ClientBase) Latitude() float32 {
-	return client.latitude // TODO: automatically reduce precision based on if city was provided
+	return client.latitude
 }
 
 /*
