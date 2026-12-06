@@ -85,9 +85,14 @@ func (client *ClientBase) IsIrc() bool {
 	return false
 }
 
-func (client *ClientBase) Permissions() uint8 {
-	// TODO: Permissions should be inferred from the user struct
-	return 1
+func (client *ClientBase) Permissions() (permissions uint8) {
+	for _, group := range client.user.Groups {
+		if group.Group.BanchoPermissions == nil {
+			continue
+		}
+		permissions |= uint8(*group.Group.BanchoPermissions)
+	}
+	return permissions
 }
 
 func (client *ClientBase) Timezone() int8 {

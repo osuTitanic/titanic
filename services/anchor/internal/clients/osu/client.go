@@ -6,7 +6,7 @@ import (
 	"io"
 	"time"
 
-	"github.com/Lekuruu/chio-go/pkg/chio"
+	"github.com/Lekuruu/chio-go"
 	"github.com/osuTitanic/titanic/internal/authentication"
 	"github.com/osuTitanic/titanic/internal/state"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
@@ -95,6 +95,7 @@ func (client *OsuClient) OnLoginReceived(
 		username,
 		"Stats",
 		"Groups",
+		"Groups.Group",
 		"Relationships",
 		"TargetRelationships",
 	)
@@ -148,6 +149,7 @@ func (client *OsuClient) OnLoginReceived(
 
 func (client *OsuClient) OnLoginSuccess() {
 	client.io.WriteLoginReply(client.adapter, client.Id())
+	client.io.WriteLoginPermissions(client.adapter, client.Permissions())
 	// TODO: ...
 }
 
