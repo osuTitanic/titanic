@@ -15,6 +15,7 @@ type IrcClient struct {
 
 	capabilities.Chat
 	capabilities.Channels
+	capabilities.ChannelMembers
 
 	adapter io.ReadWriteCloser
 }

@@ -243,3 +243,42 @@ func (client *OsuClient) DeliverError(code int32, messages ...string) (err error
 	}
 	return err
 }
+
+/*
+ * Capabilities / Chat
+ */
+
+func (client *OsuClient) DeliverMessage(msg models.Message) error {
+	return client.io.WriteMessage(client.adapter, msg)
+}
+
+func (client *OsuClient) DeliverAwayNotice(string) error {
+	return nil // TODO
+}
+
+func (client *OsuClient) DeliverChannelJoined(channel models.Channel) error {
+	return client.io.WriteChannelAvailable(client.adapter, channel)
+}
+
+func (client *OsuClient) DeliverChannelRevoked(channel models.Channel) error {
+	return client.io.WriteChannelRevoked(client.adapter, channel.Name())
+}
+
+func (client *OsuClient) DeliverChannelList(channels ...models.Channel) (err error) {
+	for _, channel := range channels {
+		if !channel.Public() {
+			continue
+		}
+
+		if channel.AutoJoin() {
+			err = client.io.WriteChannelAvailableAutojoin(client.adapter, channel)
+		} else {
+			err = client.io.WriteChannelAvailable(client.adapter, channel)
+		}
+
+		if err != nil {
+			return err
+		}
+	}
+	return client.io.WriteChannelInfoComplete(client.adapter)
+}

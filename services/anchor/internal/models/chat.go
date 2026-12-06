@@ -12,4 +12,6 @@ type Channel interface {
 	Topic() string
 	Owner() string
 	UserCount() int16
+	AutoJoin() bool
+	Public() bool
 }

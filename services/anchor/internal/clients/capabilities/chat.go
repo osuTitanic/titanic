@@ -8,12 +8,14 @@ type Chat interface {
 }
 
 type Channels interface {
-	DeliverChannelList([]models.Channel) error
+	DeliverChannelList(...models.Channel) error
 	DeliverChannelUpdate(models.Channel) error
 	DeliverChannelJoined(models.Channel) error
-	DeliverChannelLeft(models.Channel) error
+	DeliverChannelRevoked(models.Channel) error
+}
 
-	DeliverChannelMembers(models.Channel, []models.UserInfo) error
+type ChannelMembers interface {
+	DeliverChannelMembers(models.Channel, ...models.UserInfo) error
 	DeliverChannelMemberJoined(models.Channel, models.UserInfo) error
 	DeliverChannelMemberLeft(models.Channel, models.UserInfo) error
 }
