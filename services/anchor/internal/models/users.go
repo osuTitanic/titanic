@@ -37,8 +37,3 @@ type UserStatus interface {
 	BeatmapId() int32
 	UpdateStats() bool
 }
-
-type UserQuit interface {
-	Info() UserInfo
-	QuitState() uint8
-}
