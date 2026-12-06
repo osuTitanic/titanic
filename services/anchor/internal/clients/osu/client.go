@@ -11,6 +11,7 @@ import (
 	"github.com/osuTitanic/titanic/internal/state"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/capabilities"
+	"github.com/osuTitanic/titanic/services/anchor/internal/models"
 )
 
 type OsuClient struct {
@@ -150,7 +151,20 @@ func (client *OsuClient) OnLoginReceived(
 func (client *OsuClient) OnLoginSuccess() {
 	client.io.WriteLoginReply(client.adapter, client.Id())
 	client.io.WriteLoginPermissions(client.adapter, client.Permissions())
-	// TODO: ...
+
+	// TODO: friends list
+	// TODO: title update
+
+	client.DeliverUserPresence(client)
+	client.DeliverStats(client)
+
+	// TODO: deliver all players
+	// TODO: register in player service
+	// TODO: deliver channels & autojoin channels
+	// TODO: deliver remaining silence duration
+	// TODO: deliver all players that are in lobby
+
+	// TODO: deliver all ref matches
 }
 
 /*
@@ -166,6 +180,35 @@ func (client *OsuClient) OnPacketReceived(packet *chio.BanchoPacket, app *state.
 
 	// TODO: packet handler
 	return nil
+}
+
+/*
+ * Capabilities / Users
+ */
+
+func (client *OsuClient) DeliverUserPresence(user models.UserInfo) error {
+	return client.io.WriteUserPresenceSingle(client.adapter, user)
+}
+
+func (client *OsuClient) DeliverUserPresences(users []models.UserInfo) error {
+	return client.io.WriteUserPresenceBundle(client.adapter, &userInfoList{users})
+}
+
+func (client *OsuClient) DeliverStats(user models.UserInfo) error {
+	return client.io.WriteUserStats(client.adapter, user)
+}
+
+func (client *OsuClient) DeliverUserOffline(user models.UserInfo) error {
+	// TODO: introduce our own enum for quit state or add one to chio
+	return client.io.WriteUserQuit(client.adapter, user, chio.QuitStateGone)
+}
+
+func (client *OsuClient) DeliverFriends(users []models.UserInfo) error {
+	var friendIds []int32
+	for _, user := range users {
+		friendIds = append(friendIds, user.Id())
+	}
+	return client.io.WriteFriendsList(client.adapter, friendIds)
 }
 
 /*

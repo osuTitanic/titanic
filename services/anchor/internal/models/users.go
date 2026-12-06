@@ -35,14 +35,10 @@ type UserStatus interface {
 	Mode() uint8
 	BeatmapChecksum() string
 	BeatmapId() int32
+	UpdateStats() bool
 }
 
 type UserQuit interface {
 	Info() UserInfo
 	QuitState() uint8
-}
-
-type UserInfoList interface {
-	UserCount() int
-	User(index int) UserInfo
 }

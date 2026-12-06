@@ -25,7 +25,7 @@ func main() {
 		"OsuTcpServer", osu.HandleConnection,
 		func() *state.State { return app }, // TODO: Add context struct that also contains services (chat, multi, spec, ...)
 	)
-	err = osuTcp.Serve(":13382")
+	err = osuTcp.Serve(":13380")
 	// TODO: serve on other ports
 
 	if err != nil {

@@ -223,3 +223,11 @@ func (client *ClientBase) BeatmapChecksum() string {
 func (client *ClientBase) BeatmapId() int32 {
 	return client.statusBeatmapId
 }
+
+func (client *ClientBase) UpdateStats() bool {
+	// TODO: required for chio to tell older clients if they should update stats
+	// 		 stats only update on score submission, and deck will send us an event
+	// 		 that could set this user's "update stats" boolean to true until every
+	// 		 user has received that update. we'll see if that will work.
+	return false
+}
