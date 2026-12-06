@@ -13,8 +13,8 @@ github.com/CloudyKit/jet/v6 v6.3.3 h1:a3EUQtQFmNDTw+dVpwyyWb04l/TxU5VfJ+hiGsws1s
 github.com/CloudyKit/jet/v6 v6.3.3/go.mod h1:lf8ksdNsxZt7/yH/3n4vJQWA9RUq4wpaHtArHhGVMOw=
 github.com/Lekuruu/bbgo v0.0.0-20260921170824-78e5ddece2f6 h1:hdExuPNu2b8E20Vb4wXHhxI68nSOOv1WPWQg/Pe8A70=
 github.com/Lekuruu/bbgo v0.0.0-20260921170824-78e5ddece2f6/go.mod h1:BRKU1vxbnPtJBr+gGHQONX0DF7QwiFVCQstnQ0TC3d8=
-github.com/Lekuruu/chio-go v0.0.0-20261206145607-765832167858 h1:JpcJy1wTowrq2THNvTbsvXkkEul3SHeviNfXudjg8X8=
-github.com/Lekuruu/chio-go v0.0.0-20261206145607-765832167858/go.mod h1:tnrjYrTNyE5SmdmzcSyNgp59Z5xkq0TYUcJyNoTtaQA=
+github.com/Lekuruu/chio-go v0.0.0-20261206153820-aac2eaf28afa h1:+2MIX7MqQ/EZJfK7GbigxetUQXq9wsgMYBfiZ6mDl1A=
+github.com/Lekuruu/chio-go v0.0.0-20261206153820-aac2eaf28afa/go.mod h1:tnrjYrTNyE5SmdmzcSyNgp59Z5xkq0TYUcJyNoTtaQA=
 github.com/Lekuruu/ffmpeg-go v0.0.0-20251103082554-f0200a557735 h1:AwbABgwDVM0koi2RBrNC1/YVSGkgEsROlmpg1wQaAMQ=
 github.com/Lekuruu/ffmpeg-go v0.0.0-20251103082554-f0200a557735/go.mod h1:rUO3pVDrDhmuYLR+TrHig7IadSJwO4he5Q9904z5Mnc=
 github.com/Lekuruu/gosu v0.0.0-20261019131924-dca450763678 h1:wUHO4iciwXoEfXmd2UHeyqKtA+d7Je0/dDXHwbv4SBs=
