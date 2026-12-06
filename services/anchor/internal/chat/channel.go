@@ -1,0 +1,80 @@
+package chat
+
+import (
+	"log/slog"
+
+	"github.com/Lekuruu/chio-go"
+	"github.com/osuTitanic/titanic/internal/schemas"
+	"github.com/osuTitanic/titanic/services/anchor/internal/clients/capabilities"
+	"github.com/osuTitanic/titanic/services/anchor/internal/models"
+)
+
+type Channel struct {
+	name  string
+	topic string
+	owner string
+
+	public    bool
+	autojoin  bool
+	moderated bool
+
+	permissionsRead  uint8
+	permissionsWrite uint8
+
+	users  []capabilities.Chat
+	logger slog.Logger
+}
+
+func NewChannel(channelSchema *schemas.Channel, owner models.UserInfo) *Channel {
+	return &Channel{
+		name:             channelSchema.Name,
+		topic:            channelSchema.Topic,
+		owner:            owner.Name(),
+		public:           owner.Name() == "BanchoBot",
+		autojoin:         channelSchema.Name == "#osu" || channelSchema.Name == "#announce", // TODO: determine from config or nuke config value for this
+		moderated:        false,
+		users:            make([]capabilities.Chat, 0),
+		permissionsRead:  uint8(channelSchema.ReadPermissions),
+		permissionsWrite: uint8(channelSchema.WritePermissions),
+	}
+}
+
+func (channel *Channel) Name() string {
+	return channel.name
+}
+
+func (channel *Channel) Topic() string {
+	return channel.topic
+}
+
+func (channel *Channel) Owner() string {
+	return channel.owner
+}
+
+func (channel *Channel) UserCount() int {
+	return len(channel.users)
+}
+
+func (channel *Channel) AutoJoin() bool {
+	return channel.autojoin
+}
+
+func (channel *Channel) Public() bool {
+	return channel.public
+}
+
+func (channel *Channel) SetModerated(moderated bool) {
+	channel.moderated = moderated
+}
+
+func (channel *Channel) CanRead(user models.UserPresence) bool {
+	return user.Permissions()&channel.permissionsRead != 0
+}
+
+func (channel *Channel) CanWrite(user models.UserPresence) bool {
+	// TODO: test if this actually works lol
+	if channel.moderated {
+		return user.Permissions()&chio.PermissionsFriend != 0 || user.Permissions()&chio.PermissionsPeppy != 0
+	}
+	return user.Permissions()&channel.permissionsWrite != 0
+}

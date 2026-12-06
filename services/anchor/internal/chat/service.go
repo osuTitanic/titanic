@@ -1,4 +1,4 @@
-package services
+package chat
 
 type ChatService struct {
 	// ...

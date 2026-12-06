@@ -11,7 +11,11 @@ type Channel interface {
 	Name() string
 	Topic() string
 	Owner() string
-	UserCount() int16
+	UserCount() int
+
 	AutoJoin() bool
 	Public() bool
+
+	CanRead(UserPresence) bool
+	CanWrite(UserPresence) bool
 }
