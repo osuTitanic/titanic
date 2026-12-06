@@ -186,16 +186,23 @@ func (client *OsuClient) OnPacketReceived(packet *chio.BanchoPacket, app *state.
  * Capabilities / Users
  */
 
-func (client *OsuClient) DeliverUserPresence(user models.UserInfo) error {
-	return client.io.WriteUserPresenceSingle(client.adapter, user)
-}
-
-func (client *OsuClient) DeliverUserPresences(users []models.UserInfo) error {
+func (client *OsuClient) DeliverUserPresence(users ...models.UserInfo) error {
+	if len(users) <= 0 {
+		return nil
+	}
+	if len(users) == 1 {
+		return client.io.WriteUserPresenceSingle(client.adapter, users[0])
+	}
 	return client.io.WriteUserPresenceBundle(client.adapter, &userInfoList{users})
 }
 
-func (client *OsuClient) DeliverStats(user models.UserInfo) error {
-	return client.io.WriteUserStats(client.adapter, user)
+func (client *OsuClient) DeliverStats(users ...models.UserInfo) error {
+	for _, user := range users {
+		if err := client.io.WriteUserStats(client.adapter, user); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (client *OsuClient) DeliverUserOffline(user models.UserInfo) error {
@@ -203,7 +210,7 @@ func (client *OsuClient) DeliverUserOffline(user models.UserInfo) error {
 	return client.io.WriteUserQuit(client.adapter, user, chio.QuitStateGone)
 }
 
-func (client *OsuClient) DeliverFriends(users []models.UserInfo) error {
+func (client *OsuClient) DeliverFriends(users ...models.UserInfo) error {
 	var friendIds []int32
 	for _, user := range users {
 		friendIds = append(friendIds, user.Id())

@@ -7,17 +7,16 @@ import (
 )
 
 type Presence interface {
-	DeliverUserPresence(models.UserInfo) error
-	DeliverUserPresences([]models.UserInfo) error
+	DeliverUserPresence(...models.UserInfo) error
 	DeliverUserOffline(models.UserInfo) error
 }
 
 type Stats interface {
-	DeliverStats(models.UserInfo) error
+	DeliverStats(...models.UserInfo) error
 }
 
 type Friends interface {
-	DeliverFriends([]models.UserInfo) error
+	DeliverFriends(...models.UserInfo) error
 }
 
 type Notifications interface {
