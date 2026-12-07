@@ -28,8 +28,8 @@ type Channel struct {
 	permissionsRead  uint8
 	permissionsWrite uint8
 
-	users  []ChannelUser
-	logger slog.Logger
+	sessions *bancho.SessionCollection[ChannelUser]
+	logger   *slog.Logger
 }
 
 func NewChannel(channelSchema *schemas.Channel, owner models.UserInfo) *Channel {
@@ -40,9 +40,10 @@ func NewChannel(channelSchema *schemas.Channel, owner models.UserInfo) *Channel 
 		public:           owner.Name() == "BanchoBot",
 		autojoin:         channelSchema.Name == "#osu" || channelSchema.Name == "#announce", // TODO: determine from config or nuke config value for this
 		moderated:        false,
-		users:            make([]ChannelUser, 0),
 		permissionsRead:  uint8(channelSchema.ReadPermissions),
 		permissionsWrite: uint8(channelSchema.WritePermissions),
+		sessions:         bancho.NewSessionCollection[ChannelUser](),
+		logger:           slog.Default().With("component", channelSchema.Name),
 	}
 }
 
@@ -59,7 +60,7 @@ func (channel *Channel) Owner() string {
 }
 
 func (channel *Channel) UserCount() int {
-	return len(channel.users)
+	return channel.sessions.TotalUsers()
 }
 
 func (channel *Channel) AutoJoin() bool {
@@ -84,4 +85,25 @@ func (channel *Channel) CanWrite(user models.UserPresence) bool {
 		return user.Permissions()&chio.PermissionsFriend != 0 || user.Permissions()&chio.PermissionsPeppy != 0
 	}
 	return user.Permissions()&channel.permissionsWrite != 0
+}
+
+func (channel *Channel) Add(user ChannelUser) bool {
+	// TODO: revoked / success feedback for client
+	return channel.sessions.Add(user)
+}
+
+func (channel *Channel) Remove(session bancho.SessionId) bool {
+	// TODO: revoked feedback (if we even want that)
+	return channel.sessions.Remove(session)
+}
+
+func (channel *Channel) SendMessage(sender ChannelUser, content string) {
+	msg := &Message{
+		sender:  sender,
+		content: content,
+		target:  channel.Name(),
+	}
+	for session := range channel.sessions.With[capabilities.Chat]() {
+		session.DeliverMessage(msg)
+	}
 }

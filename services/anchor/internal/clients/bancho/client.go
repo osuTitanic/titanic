@@ -11,6 +11,7 @@ import (
 type Client interface {
 	Id() int32
 	Name() string
+	Session() SessionId
 
 	models.UserPresence
 	models.UserStatus
@@ -29,8 +30,9 @@ type ClientBase struct {
 	Identifier string
 	Logger     *slog.Logger
 
-	user  *schemas.User
-	stats [constants.ModeCount]*schemas.Stats
+	sessionId SessionId
+	user      *schemas.User
+	stats     [constants.ModeCount]*schemas.Stats
 
 	timezone  int8
 	country   string // 2-letter country code
@@ -75,6 +77,13 @@ func (client *ClientBase) Name() string {
 		return ""
 	}
 	return client.user.Name
+}
+
+func (client *ClientBase) Session() SessionId {
+	if client.sessionId == 0 {
+		client.sessionId = NewSessionId()
+	}
+	return client.sessionId
 }
 
 /*
