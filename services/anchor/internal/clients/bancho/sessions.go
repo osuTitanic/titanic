@@ -27,6 +27,14 @@ func NewSessionCollection[T Client]() *SessionCollection[T] {
 	}
 }
 
+func (collection *SessionCollection[T]) TotalSessions() int {
+	return len(collection.bySession)
+}
+
+func (collection *SessionCollection[T]) TotalUsers() int {
+	return len(collection.byUserId)
+}
+
 func (collection *SessionCollection[T]) Add(client T) bool {
 	sessionId := client.Session()
 
