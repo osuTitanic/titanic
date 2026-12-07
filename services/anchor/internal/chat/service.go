@@ -28,6 +28,8 @@ func (service *ChatService) CreateChannel(schema *schemas.Channel, owner models.
 	if success := service.RegisterChannel(channel); !success {
 		return nil, false
 	}
+
+	// TODO: deliver channel available to all users
 	return channel, true
 }
 
@@ -42,6 +44,15 @@ func (service *ChatService) RegisterChannel(channel *Channel) bool {
 
 func (service *ChatService) GetChannel(name string) *Channel {
 	return service.channels[name]
+}
+
+func (service *ChatService) RemoveChannel(name string) bool {
+	if _, exists := service.channels[name]; !exists {
+		return false
+	}
+	// TODO: deliver channel revoked to all users in that channel
+	delete(service.channels, name)
+	return true
 }
 
 // TODO: Private message handler ?
