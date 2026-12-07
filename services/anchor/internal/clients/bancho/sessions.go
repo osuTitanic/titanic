@@ -2,6 +2,7 @@ package bancho
 
 import (
 	"iter"
+	"maps"
 	"sync/atomic"
 )
 
@@ -105,5 +106,23 @@ func (collection *SessionCollection[T]) ByName(name string) iter.Seq[T] {
 		}
 
 		collection.ById(userId)(yield)
+	}
+}
+
+func (collection *SessionCollection[T]) Iter() iter.Seq[T] {
+	return maps.Values(collection.bySession)
+}
+
+func (collection *SessionCollection[T]) With[E any]() iter.Seq[E] {
+	return func(yield func(E) bool) {
+		for session := range collection.Iter() {
+			typed, ok := any(session).(E)
+			if !ok {
+				continue
+			}
+			if !yield(typed) {
+				return
+			}
+		}
 	}
 }
