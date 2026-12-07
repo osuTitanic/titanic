@@ -1,0 +1,101 @@
+package bancho
+
+import (
+	"iter"
+	"sync/atomic"
+)
+
+type SessionId uint64 // surely we'll never run out of those
+
+var sessionCounter atomic.Uint64
+
+func NewSessionId() SessionId {
+	return SessionId(sessionCounter.Add(1))
+}
+
+type SessionCollection[T Client] struct {
+	bySession map[SessionId]T
+	byUserId  map[int32]map[SessionId]T
+	byName    map[string]int32
+}
+
+func NewSessionCollection[T Client]() *SessionCollection[T] {
+	return &SessionCollection[T]{
+		bySession: make(map[SessionId]T),
+		byUserId:  make(map[int32]map[SessionId]T),
+		byName:    make(map[string]int32),
+	}
+}
+
+func (collection *SessionCollection[T]) Add(client T) bool {
+	sessionId := client.Session()
+
+	if _, exists := collection.bySession[sessionId]; exists {
+		return false
+	}
+
+	id := client.Id()
+	name := client.Name()
+
+	if existingId, exists := collection.byName[name]; exists && existingId != id {
+		return false
+	}
+
+	sessions := collection.byUserId[id]
+	if sessions == nil {
+		sessions = make(map[SessionId]T)
+		collection.byUserId[id] = sessions
+	}
+
+	sessions[sessionId] = client
+	collection.bySession[sessionId] = client
+	collection.byName[name] = id
+	return true
+}
+
+func (collection *SessionCollection[T]) Remove(session SessionId) bool {
+	client, exists := collection.bySession[session]
+	if !exists {
+		return false
+	}
+
+	id := client.Id()
+	name := client.Name()
+	sessions := collection.byUserId[id]
+
+	delete(collection.bySession, session)
+	delete(sessions, session)
+
+	if len(sessions) == 0 {
+		delete(collection.byUserId, id)
+		delete(collection.byName, name)
+	}
+
+	return true
+}
+
+func (collection *SessionCollection[T]) BySession(session SessionId) (T, bool) {
+	client, exists := collection.bySession[session]
+	return client, exists
+}
+
+func (collection *SessionCollection[T]) ById(id int32) iter.Seq[T] {
+	return func(yield func(T) bool) {
+		for _, client := range collection.byUserId[id] {
+			if !yield(client) {
+				return
+			}
+		}
+	}
+}
+
+func (collection *SessionCollection[T]) ByName(name string) iter.Seq[T] {
+	return func(yield func(T) bool) {
+		userId, exists := collection.byName[name]
+		if !exists {
+			return
+		}
+
+		collection.ById(userId)(yield)
+	}
+}
