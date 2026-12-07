@@ -10,12 +10,6 @@ import (
 	"github.com/osuTitanic/titanic/services/anchor/internal/models"
 )
 
-type ChannelUser interface {
-	bancho.Client
-	capabilities.Chat
-	capabilities.Channels
-}
-
 type Channel struct {
 	name  string
 	topic string
@@ -28,7 +22,7 @@ type Channel struct {
 	permissionsRead  uint8
 	permissionsWrite uint8
 
-	sessions *bancho.SessionCollection[ChannelUser]
+	sessions *bancho.SessionCollection[bancho.Client]
 	logger   *slog.Logger
 }
 
@@ -42,7 +36,7 @@ func NewChannel(channelSchema *schemas.Channel, owner models.UserInfo) *Channel 
 		moderated:        false,
 		permissionsRead:  uint8(channelSchema.ReadPermissions),
 		permissionsWrite: uint8(channelSchema.WritePermissions),
-		sessions:         bancho.NewSessionCollection[ChannelUser](),
+		sessions:         bancho.NewSessionCollection[bancho.Client](),
 		logger:           slog.Default().With("component", channelSchema.Name),
 	}
 }
@@ -87,7 +81,7 @@ func (channel *Channel) CanWrite(user models.UserPresence) bool {
 	return user.Permissions()&channel.permissionsWrite != 0
 }
 
-func (channel *Channel) Add(user ChannelUser) bool {
+func (channel *Channel) Add(user bancho.Client) bool {
 	// TODO: revoked / success feedback for client
 	return channel.sessions.Add(user)
 }
@@ -97,7 +91,7 @@ func (channel *Channel) Remove(session bancho.SessionId) bool {
 	return channel.sessions.Remove(session)
 }
 
-func (channel *Channel) SendMessage(sender ChannelUser, content string) {
+func (channel *Channel) SendMessage(sender bancho.Client, content string) {
 	msg := &Message{
 		sender:  sender,
 		content: content,
