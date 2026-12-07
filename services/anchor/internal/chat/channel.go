@@ -5,9 +5,16 @@ import (
 
 	"github.com/Lekuruu/chio-go"
 	"github.com/osuTitanic/titanic/internal/schemas"
+	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/capabilities"
 	"github.com/osuTitanic/titanic/services/anchor/internal/models"
 )
+
+type ChannelUser interface {
+	bancho.Client
+	capabilities.Chat
+	capabilities.Channels
+}
 
 type Channel struct {
 	name  string
@@ -21,7 +28,7 @@ type Channel struct {
 	permissionsRead  uint8
 	permissionsWrite uint8
 
-	users  []capabilities.Chat
+	users  []ChannelUser
 	logger slog.Logger
 }
 
@@ -33,7 +40,7 @@ func NewChannel(channelSchema *schemas.Channel, owner models.UserInfo) *Channel 
 		public:           owner.Name() == "BanchoBot",
 		autojoin:         channelSchema.Name == "#osu" || channelSchema.Name == "#announce", // TODO: determine from config or nuke config value for this
 		moderated:        false,
-		users:            make([]capabilities.Chat, 0),
+		users:            make([]ChannelUser, 0),
 		permissionsRead:  uint8(channelSchema.ReadPermissions),
 		permissionsWrite: uint8(channelSchema.WritePermissions),
 	}
