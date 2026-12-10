@@ -21,9 +21,33 @@ func main() {
 	}
 	defer app.Close()
 
+	slog.Info("Running anchor!", "domain", app.Config.DomainName)
+	// TODO: Display more runtime info in startup log
+
+	bot, err := initializeBanchoBot(app)
+	if err != nil {
+		// BanchoBot is an essential part of the bancho server and
+		// will be used throughout it a lot. We don't want it to be missing.
+		slog.Error("Failed to initialize banchobot", "error", err)
+		os.Exit(1)
+	}
+
+	chat, err := initializeChatService(app, bot)
+	if err != nil {
+		// TODO: Not sure if we'd want to continue here, but the
+		// 		 service would (technically) work without channels.
+		slog.Warn("Failed to initialize channels", "error", err)
+	}
+
 	osuTcp := server.NewTcpServer(
 		"OsuTcpServer", osu.HandleConnection,
-		func() *state.State { return app }, // TODO: Add context struct that also contains services (chat, multi, spec, ...)
+		func() *server.Context {
+			return &server.Context{
+				State: app,
+				Bot:   bot,
+				Chat:  chat,
+			}
+		},
 	)
 	err = osuTcp.Serve(":13380")
 	// TODO: serve on other ports

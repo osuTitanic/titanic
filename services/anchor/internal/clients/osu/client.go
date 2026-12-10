@@ -8,10 +8,10 @@ import (
 
 	"github.com/Lekuruu/chio-go"
 	"github.com/osuTitanic/titanic/internal/authentication"
-	"github.com/osuTitanic/titanic/internal/state"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/capabilities"
 	"github.com/osuTitanic/titanic/services/anchor/internal/models"
+	"github.com/osuTitanic/titanic/services/anchor/internal/server"
 )
 
 type OsuClient struct {
@@ -46,7 +46,7 @@ func (client *OsuClient) OnLoginReceived(
 	username string,
 	password string,
 	clientInfo string,
-	app *state.State,
+	ctx *server.Context,
 ) bool {
 	client.Logger.Debug(
 		"Login received",
@@ -92,7 +92,7 @@ func (client *OsuClient) OnLoginReceived(
 		int32(client.io.ProtocolVersion),
 	)
 
-	user, err := app.Users.ByNameCaseInsensitive(
+	user, err := ctx.State.Users.ByNameCaseInsensitive(
 		username,
 		"Stats",
 		"Groups",
@@ -128,7 +128,7 @@ func (client *OsuClient) OnLoginReceived(
 	}
 
 	client.ApplyUser(user, user.PreferredMode)
-	client.UpdateGeolocation(client.Info.DisplayCity, app.Location)
+	client.UpdateGeolocation(client.Info.DisplayCity, ctx.State.Location)
 
 	if client.Info.FriendOnlyDMs == nil {
 		client.Info.FriendOnlyDMs = &user.FriendOnlyDMs
@@ -144,11 +144,11 @@ func (client *OsuClient) OnLoginReceived(
 	// TODO: Activity submission
 	// TODO: Store login attempt in db
 
-	client.OnLoginSuccess()
+	client.OnLoginSuccess(ctx)
 	return true
 }
 
-func (client *OsuClient) OnLoginSuccess() {
+func (client *OsuClient) OnLoginSuccess(ctx *server.Context) {
 	client.io.WriteLoginReply(client.adapter, client.Id())
 	client.io.WriteLoginPermissions(client.adapter, client.Permissions())
 
@@ -171,7 +171,7 @@ func (client *OsuClient) OnLoginSuccess() {
  * Packets
  */
 
-func (client *OsuClient) OnPacketReceived(packet *chio.BanchoPacket, app *state.State) error {
+func (client *OsuClient) OnPacketReceived(packet *chio.BanchoPacket, ctx *server.Context) error {
 	client.Logger.Debug(
 		"Packet received",
 		"id", packet.Id,

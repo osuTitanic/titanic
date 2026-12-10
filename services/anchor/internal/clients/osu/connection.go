@@ -5,10 +5,10 @@ import (
 	"io"
 	"log/slog"
 
-	"github.com/osuTitanic/titanic/internal/state"
+	"github.com/osuTitanic/titanic/services/anchor/internal/server"
 )
 
-func HandleConnection(adapter io.ReadWriteCloser, identifier string, app *state.State) {
+func HandleConnection(adapter io.ReadWriteCloser, identifier string, ctx *server.Context) {
 	client := OsuClient{
 		Logger:     slog.Default().With("component", identifier),
 		Identifier: identifier,
@@ -35,7 +35,7 @@ func HandleConnection(adapter io.ReadWriteCloser, identifier string, app *state.
 		username,
 		password,
 		clientInfo,
-		app,
+		ctx,
 	)
 	if !success {
 		return
@@ -52,7 +52,7 @@ func HandleConnection(adapter io.ReadWriteCloser, identifier string, app *state.
 			return
 		}
 
-		err = client.OnPacketReceived(packet, app)
+		err = client.OnPacketReceived(packet, ctx)
 		if err != nil {
 			client.Logger.Error("Failed to handle packet", "err", err)
 			// TODO: Send server error

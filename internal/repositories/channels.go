@@ -24,3 +24,9 @@ func (r *ChannelRepository) Delete(channel *schemas.Channel) error {
 func (r *ChannelRepository) Update(updates *schemas.Channel, columns ...string) (int64, error) {
 	return CommonUpdate(r.db, updates, columns...)
 }
+
+func (r *ChannelRepository) All() ([]*schemas.Channel, error) {
+	var channels []*schemas.Channel
+	err := r.db.Find(&channels).Error
+	return channels, err
+}
