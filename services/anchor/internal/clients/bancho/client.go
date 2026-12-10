@@ -54,6 +54,7 @@ func (client *ClientBase) ApplyUser(user *schemas.User, mode constants.Mode) {
 	}
 	client.user = user
 	client.statusMode = mode
+	client.Logger = slog.Default().With("component", user.Name)
 
 	if len(user.Stats) != constants.ModeCount {
 		return
