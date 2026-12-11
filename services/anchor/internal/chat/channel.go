@@ -32,7 +32,7 @@ func NewChannel(channelSchema *schemas.Channel, owner models.UserInfo) *Channel 
 		topic:            channelSchema.Topic,
 		owner:            owner.Name(),
 		public:           owner.Name() == "BanchoBot",
-		autojoin:         channelSchema.Name == "#osu" || channelSchema.Name == "#announce", // TODO: determine from config or nuke config value for this
+		autojoin:         false,
 		moderated:        false,
 		permissionsRead:  uint8(channelSchema.ReadPermissions),
 		permissionsWrite: uint8(channelSchema.WritePermissions),
@@ -57,8 +57,12 @@ func (channel *Channel) UserCount() int {
 	return channel.sessions.TotalUsers()
 }
 
-func (channel *Channel) AutoJoin() bool {
+func (channel *Channel) Autojoin() bool {
 	return channel.autojoin
+}
+
+func (channel *Channel) SetAutojoin(autojoin bool) {
+	channel.autojoin = autojoin
 }
 
 func (channel *Channel) Public() bool {

@@ -38,7 +38,7 @@ func (service *ChatService) RegisterChannel(channel *Channel) bool {
 		return false
 	}
 	service.channels[channel.name] = channel
-	service.logger.Info("Channel registered", "name", channel.name, "autojoin", channel.autojoin)
+	service.logger.Info("Channel registered", "name", channel.name)
 	return true
 }
 

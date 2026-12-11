@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"slices"
 
 	"github.com/osuTitanic/titanic/internal/state"
 	"github.com/osuTitanic/titanic/services/anchor/internal/chat"
@@ -37,7 +38,13 @@ func initializeChatService(app *state.State, bot bancho.Client) (*chat.ChatServi
 		return nil, err
 	}
 	for _, channel := range channels {
-		chat.CreateChannel(channel, bot)
+		instance, ok := chat.CreateChannel(channel, bot)
+		if !ok {
+			app.Logger.Warn("Failed to create channel", "name", channel.Name)
+			continue
+		}
+		// Channels like #osu & #announce should be automatically joined upon login
+		instance.SetAutojoin(slices.Contains(app.Config.AutojoinChannels, instance.Name()))
 	}
 	return chat, nil
 }
