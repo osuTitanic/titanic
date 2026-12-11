@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"errors"
 	"io"
+	"slices"
 	"time"
 
 	"github.com/Lekuruu/chio-go"
@@ -158,8 +159,11 @@ func (client *OsuClient) OnLoginSuccess(ctx *server.Context) {
 	client.DeliverUserPresence(client)
 	client.DeliverStats(client)
 
-	// TODO: deliver all players
-	// TODO: register in player service
+	// TODO: this currently collects all sessions. however, i only want to collect the primary session for each user.
+	// TODO: automatically nuke session from players list upon disconnecting
+	users := slices.Collect(ctx.Players.With[models.UserInfo]())
+	client.DeliverUserPresence(users...)
+	ctx.Players.Add(client)
 
 	for channel := range ctx.Chat.GetChannels() {
 		if !channel.Public() {
