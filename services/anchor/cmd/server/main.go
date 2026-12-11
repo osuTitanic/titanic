@@ -38,18 +38,20 @@ func main() {
 		// 		 service would (technically) work without channels.
 		slog.Warn("Failed to initialize channels", "error", err)
 	}
+	players := initializePlayerService()
 
 	osuTcp := server.NewTcpServer(
 		"OsuTcpServer", osu.HandleConnection,
 		func() *server.Context {
 			return &server.Context{
-				State: app,
-				Bot:   bot,
-				Chat:  chat,
+				State:   app,
+				Bot:     bot,
+				Chat:    chat,
+				Players: players,
 			}
 		},
 	)
-	err = osuTcp.Serve(":13380")
+	err = osuTcp.Serve(":13381")
 	// TODO: serve on other ports
 
 	if err != nil {

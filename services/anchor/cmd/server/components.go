@@ -7,6 +7,7 @@ import (
 	"github.com/osuTitanic/titanic/internal/state"
 	"github.com/osuTitanic/titanic/services/anchor/internal/chat"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
+	"github.com/osuTitanic/titanic/services/anchor/internal/players"
 )
 
 func initializeBanchoBot(app *state.State) (bancho.Client, error) {
@@ -47,4 +48,8 @@ func initializeChatService(app *state.State, bot bancho.Client) (*chat.ChatServi
 		instance.SetAutojoin(slices.Contains(app.Config.AutojoinChannels, instance.Name()))
 	}
 	return chat, nil
+}
+
+func initializePlayerService() *players.PlayerService {
+	return players.NewPlayerService() // yea, thats basically it
 }

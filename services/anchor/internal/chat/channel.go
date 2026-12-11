@@ -86,12 +86,12 @@ func (channel *Channel) CanWrite(user models.UserPresence) bool {
 }
 
 func (channel *Channel) Add(user bancho.Client) bool {
-	// TODO: revoked / success feedback for client
+	// TODO: revoked / success feedback for client & channel join feedback to all channel users
 	return channel.sessions.Add(user)
 }
 
 func (channel *Channel) Remove(session bancho.SessionId) bool {
-	// TODO: revoked feedback (if we even want that)
+	// TODO: revoked feedback to session & channel leave feedback to all channel users
 	return channel.sessions.Remove(session)
 }
 
