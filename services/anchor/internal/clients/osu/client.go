@@ -160,7 +160,20 @@ func (client *OsuClient) OnLoginSuccess(ctx *server.Context) {
 
 	// TODO: deliver all players
 	// TODO: register in player service
-	// TODO: deliver channels & autojoin channels
+
+	for channel := range ctx.Chat.GetChannels() {
+		if !channel.Public() {
+			continue
+		}
+		if channel.Autojoin() {
+			client.io.WriteChannelAvailableAutojoin(client.adapter, channel)
+			channel.Add(client) // <- automatically add client since the channel is autojoin
+			continue
+		}
+		client.io.WriteChannelAvailable(client.adapter, channel)
+	}
+	client.io.WriteChannelInfoComplete(client.adapter)
+
 	// TODO: deliver remaining silence duration
 	// TODO: deliver all players that are in lobby
 

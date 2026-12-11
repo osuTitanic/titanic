@@ -1,7 +1,9 @@
 package chat
 
 import (
+	"iter"
 	"log/slog"
+	"maps"
 
 	"github.com/osuTitanic/titanic/internal/schemas"
 	"github.com/osuTitanic/titanic/services/anchor/internal/models"
@@ -44,6 +46,10 @@ func (service *ChatService) RegisterChannel(channel *Channel) bool {
 
 func (service *ChatService) GetChannel(name string) *Channel {
 	return service.channels[name]
+}
+
+func (service *ChatService) GetChannels() iter.Seq[*Channel] {
+	return maps.Values(service.channels)
 }
 
 func (service *ChatService) RemoveChannel(name string) bool {
