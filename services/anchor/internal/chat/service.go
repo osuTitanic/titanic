@@ -6,6 +6,7 @@ import (
 	"maps"
 
 	"github.com/osuTitanic/titanic/internal/schemas"
+	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
 	"github.com/osuTitanic/titanic/services/anchor/internal/models"
 )
 
@@ -59,6 +60,12 @@ func (service *ChatService) RemoveChannel(name string) bool {
 	// TODO: deliver channel revoked to all users in that channel
 	delete(service.channels, name)
 	return true
+}
+
+func (service *ChatService) RemoveUserSession(session bancho.SessionId) {
+	for channel := range service.GetChannels() {
+		channel.Remove(session)
+	}
 }
 
 // TODO: Private message handler ?

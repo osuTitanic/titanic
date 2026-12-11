@@ -39,6 +39,13 @@ type OsuClient struct {
 	io      *chio.Client
 }
 
+func (client *OsuClient) Close(ctx *server.Context) error {
+	session := client.Session()
+	ctx.Players.Remove(session)
+	ctx.Chat.RemoveUserSession(session)
+	return nil
+}
+
 /*
  * Login
  */
@@ -159,7 +166,6 @@ func (client *OsuClient) OnLoginSuccess(ctx *server.Context) {
 	client.DeliverUserPresence(client)
 	client.DeliverStats(client)
 
-	// TODO: automatically nuke session from players list upon disconnecting
 	users := slices.Collect(ctx.Players.PrimaryWith[models.UserInfo]())
 	client.DeliverUserPresence(users...)
 	ctx.Players.Add(client)
