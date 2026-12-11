@@ -38,7 +38,9 @@ func main() {
 		// 		 service would (technically) work without channels.
 		slog.Warn("Failed to initialize channels", "error", err)
 	}
+
 	players := initializePlayerService()
+	players.Add(bot)
 
 	osuTcp := server.NewTcpServer(
 		"OsuTcpServer", osu.HandleConnection,
