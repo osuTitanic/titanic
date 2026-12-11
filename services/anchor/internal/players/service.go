@@ -3,30 +3,60 @@ package players
 import (
 	"iter"
 	"log/slog"
+	"slices"
 
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
 )
 
 type PlayerService struct {
-	sessions *bancho.SessionCollection[bancho.Client]
-	logger   *slog.Logger
+	sessions  *bancho.SessionCollection[bancho.Client]
+	primaries map[int32]bancho.SessionId // map of primary sessions for each user
+	logger    *slog.Logger
 }
 
 func NewPlayerService() *PlayerService {
 	return &PlayerService{
-		sessions: bancho.NewSessionCollection[bancho.Client](),
-		logger:   slog.Default().With("component", "PlayerService"),
+		sessions:  bancho.NewSessionCollection[bancho.Client](),
+		logger:    slog.Default().With("component", "PlayerService"),
+		primaries: make(map[int32]bancho.SessionId),
 	}
 }
 
-func (service *PlayerService) Add(user bancho.Client) bool {
+func (service *PlayerService) Add(client bancho.Client) bool {
+	if !service.sessions.Add(client) {
+		return false
+	}
+
+	// Update the primary session of the user
+	service.updatePrimary(client)
+
 	// TODO: let all users know that a player has joined
-	return service.sessions.Add(user)
+	return true
 }
 
 func (service *PlayerService) Remove(session bancho.SessionId) bool {
+	removed, exists := service.sessions.BySession(session)
+	if !exists {
+		return false
+	}
+	userId := removed.Id()
+
+	if !service.sessions.Remove(session) {
+		return false
+	}
 	// TODO: let all users know that this user quit (or remains in irc)
-	return service.sessions.Remove(session)
+
+	// Remove the primary session, if that one has just quit
+	if service.primaries[userId] != session {
+		return true // non-primary session was removed, we're good
+	}
+	delete(service.primaries, userId)
+
+	// Now that we have removed the primary session,
+	// we have to select a fallback session, if it exists
+	service.selectPrimary(userId)
+
+	return true
 }
 
 func (service *PlayerService) BySession(session bancho.SessionId) (bancho.Client, bool) {
@@ -49,4 +79,73 @@ func (service *PlayerService) With[E any]() iter.Seq[E] {
 	return service.sessions.With[E]()
 }
 
-// TODO: add a way to iterate over all "primary" sessions
+func (service *PlayerService) Primary() iter.Seq[bancho.Client] {
+	clients := make([]bancho.Client, 0, len(service.primaries))
+
+	for _, session := range service.primaries {
+		client, exists := service.sessions.BySession(session)
+		if exists {
+			clients = append(clients, client)
+		}
+	}
+
+	return slices.Values(clients)
+}
+
+func (service *PlayerService) PrimaryWith[E any]() iter.Seq[E] {
+	return func(yield func(E) bool) {
+		for client := range service.Primary() {
+			typed, ok := any(client).(E)
+			if !ok {
+				continue
+			}
+			if !yield(typed) {
+				return
+			}
+		}
+	}
+}
+
+/* Primary Session Handling */
+
+// For some operations throughout bancho, we need to have a "primary" user session.
+// A user may log in with IRC and osu! at the same time, but one of those clients always takes priority.
+
+func (service *PlayerService) selectPrimary(userId int32) {
+	for candidate := range service.sessions.ById(userId) {
+		currentSession, exists := service.primaries[userId]
+		if !exists {
+			// New primary found, let's see if it will stay the primary
+			service.primaries[userId] = candidate.Session()
+			continue
+		}
+
+		current, _ := service.sessions.BySession(currentSession)
+		if preferred(candidate, current) {
+			// New new primary found. wow! you are even more special than the previous guy
+			service.primaries[userId] = candidate.Session()
+		}
+	}
+}
+
+func (service *PlayerService) updatePrimary(client bancho.Client) bool {
+	currentSession, exists := service.primaries[client.Id()]
+	if !exists {
+		service.primaries[client.Id()] = client.Session()
+		return true
+	}
+
+	current, exists := service.sessions.BySession(currentSession)
+	if !exists || preferred(client, current) {
+		service.primaries[client.Id()] = client.Session()
+		return true
+	}
+	return false
+}
+
+func preferred(candidate, current bancho.Client) bool {
+	if candidate.IsIrc() != current.IsIrc() {
+		return !candidate.IsIrc()
+	}
+	return candidate.Session() > current.Session()
+}
