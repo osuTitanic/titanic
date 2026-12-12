@@ -123,11 +123,3 @@ func acquireSearchSlot() bool {
 func releaseSearchSlot() {
 	<-searchSlots
 }
-
-func parseInt(value string) (int, bool) {
-	if value == "" {
-		return 0, false
-	}
-	parsed, err := strconv.Atoi(value)
-	return parsed, err == nil
-}

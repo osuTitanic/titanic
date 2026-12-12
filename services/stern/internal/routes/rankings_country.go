@@ -17,7 +17,7 @@ func RankingsCountry(ctx *server.Context) {
 	}
 
 	query := ctx.Request.URL.Query()
-	page, _ := parseInt(query.Get("page"))
+	page, _ := ctx.QueryValueInt("page")
 	if page < 1 {
 		page = 1
 	}
