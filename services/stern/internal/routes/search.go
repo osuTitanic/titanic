@@ -20,7 +20,7 @@ func Search(ctx *server.Context) {
 	}
 
 	options, page := buildBeatmapsetSearchOptions(ctx, userId)
-	result, err := ctx.State.Repositories.Beatmapsets.SearchPage(options, "Beatmaps")
+	result, err := ctx.State.Repositories.Beatmapsets.SearchPage(options, ctx.Context(), "Beatmaps")
 	if errors.Is(err, context.Canceled) {
 		return
 	}
@@ -49,7 +49,6 @@ func Search(ctx *server.Context) {
 
 func buildBeatmapsetSearchOptions(ctx *server.Context, userId *int) (repositories.BeatmapsetSearchOptions, int) {
 	options := repositories.BeatmapsetSearchOptions{
-		Context:     ctx.Request.Context(),
 		QueryString: ctx.QueryValue("query"),
 		Order:       constants.SearchOrderDescending,
 		Category:    constants.BeatmapCategoryLeaderboard,

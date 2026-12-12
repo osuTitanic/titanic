@@ -61,7 +61,7 @@ func DirectSearch(ctx *server.Context) {
 		return
 	}
 
-	beatmapsets, err := ctx.State.Beatmapsets.Search(options, "Beatmaps")
+	beatmapsets, err := ctx.State.Beatmapsets.Search(options, ctx.Context(), "Beatmaps")
 	if errors.Is(err, context.Canceled) {
 		return
 	}
@@ -161,7 +161,6 @@ func authenticateDirectUser(ctx *server.Context) (*schemas.User, error) {
 
 func buildDirectSearchOptions(ctx *server.Context, userId *int) (repositories.BeatmapsetSearchOptions, bool, error) {
 	options := repositories.BeatmapsetSearchOptions{
-		Context:     ctx.Request.Context(),
 		QueryString: ctx.QueryValue("q"),
 		Category:    constants.BeatmapCategoryAny,
 		Sort:        constants.BeatmapSortRelevance,
