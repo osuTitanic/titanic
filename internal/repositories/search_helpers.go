@@ -3,6 +3,7 @@ package repositories
 import (
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -12,10 +13,19 @@ func fuzzyTsQuery(query string) string {
 	words := strings.FieldsFunc(strings.ToLower(query), func(r rune) bool {
 		return !unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_'
 	})
+	hasPrefix := false
 
 	for i := range words {
+		if utf8.RuneCountInString(words[i]) < 3 {
+			continue
+		}
 		words[i] += ":*"
+		hasPrefix = true
 	}
+	if !hasPrefix {
+		return ""
+	}
+
 	return strings.Join(words, " & ")
 }
 
