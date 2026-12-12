@@ -18,7 +18,6 @@ type BeatmapsetSearchResult struct {
 }
 
 type BeatmapsetSearchOptions struct {
-	Context     context.Context
 	QueryString string
 
 	// One can either specify the category (e.g. Ranked, Approved, ...)
@@ -88,9 +87,6 @@ func (options *BeatmapsetSearchOptions) Normalize() {
 	}
 	if options.Cleared {
 		options.Uncleared = false
-	}
-	if options.Context == nil {
-		options.Context = context.Background()
 	}
 }
 
@@ -197,21 +193,21 @@ var beatmapsetSortExpressions = map[constants.BeatmapSort]string{
 	`,
 }
 
-func (r *BeatmapsetRepository) Search(options BeatmapsetSearchOptions, preload ...string) ([]*schemas.Beatmapset, error) {
+func (r *BeatmapsetRepository) Search(options BeatmapsetSearchOptions, ctx context.Context, preload ...string) ([]*schemas.Beatmapset, error) {
 	options.Normalize()
 	query, textQuery := r.buildBeatmapsetSearchQuery(r.db.Model(&schemas.Beatmapset{}), options)
 	query = applyBeatmapsetSearchSort(query, options, textQuery)
 
 	var beatmapsets []*schemas.Beatmapset
 	err := Preloaded(query, preload).
-		WithContext(options.Context).
+		WithContext(ctx).
 		Offset(options.Offset).
 		Limit(options.Limit).
 		Find(&beatmapsets).Error
 	return beatmapsets, err
 }
 
-func (r *BeatmapsetRepository) SearchPage(options BeatmapsetSearchOptions, preload ...string) (*BeatmapsetSearchResult, error) {
+func (r *BeatmapsetRepository) SearchPage(options BeatmapsetSearchOptions, ctx context.Context, preload ...string) (*BeatmapsetSearchResult, error) {
 	var total int64
 	options.Normalize()
 
@@ -220,7 +216,7 @@ func (r *BeatmapsetRepository) SearchPage(options BeatmapsetSearchOptions, prelo
 
 	// Count total results before applying pagination
 	countQuery := r.db.
-		WithContext(options.Context).
+		WithContext(ctx).
 		Table("(?) AS filtered_beatmapsets", baseQuery.Session(&gorm.Session{}).Select("beatmapsets.id"))
 	if err := countQuery.Count(&total).Error; err != nil {
 		return nil, err
@@ -230,7 +226,7 @@ func (r *BeatmapsetRepository) SearchPage(options BeatmapsetSearchOptions, prelo
 	options.Offset = clampSearchOffset(options.Offset, options.Limit, total)
 
 	var beatmapsets []*schemas.Beatmapset
-	resultQuery := Preloaded(baseQuery.Session(&gorm.Session{}), preload).WithContext(options.Context)
+	resultQuery := Preloaded(baseQuery.Session(&gorm.Session{}), preload).WithContext(ctx)
 	resultQuery = applyBeatmapsetSearchSort(resultQuery, options, textQuery)
 
 	// Apply pagination & execute the query
