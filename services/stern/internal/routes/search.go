@@ -1,6 +1,8 @@
 package routes
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"strconv"
 
@@ -19,6 +21,9 @@ func Search(ctx *server.Context) {
 
 	options, page := buildBeatmapsetSearchOptions(ctx, userId)
 	result, err := ctx.State.Repositories.Beatmapsets.SearchPage(options, "Beatmaps")
+	if errors.Is(err, context.Canceled) {
+		return
+	}
 	if err != nil {
 		ctx.Logger.Error("Failed to search beatmapsets", "options", options, "error", err)
 		InternalServerError(ctx)
