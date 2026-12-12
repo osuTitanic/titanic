@@ -12,6 +12,12 @@ import (
 	"github.com/osuTitanic/titanic/services/stern/internal/templates"
 )
 
+// Some people who like to waste their time decided to overload the search
+// system by flooding the server with 150k search requests. Fun.
+// Decided to make a search slot system.
+
+var searchSlots = make(chan struct{}, 5)
+
 func Search(ctx *server.Context) {
 	query := ctx.Request.URL.Query()
 	userId := new(int)
@@ -20,7 +26,17 @@ func Search(ctx *server.Context) {
 	}
 
 	options, page := buildBeatmapsetSearchOptions(ctx, userId)
-	result, err := ctx.State.Repositories.Beatmapsets.SearchPage(options, ctx.Context(), "Beatmaps")
+	if !acquireSearchSlot() {
+		ctx.Response.Header().Set("Cache-Control", "no-store")
+		ctx.Response.Header().Set("Retry-After", "1")
+		RenderError(ctx, http.StatusServiceUnavailable, "Search Unavailable", "Search is busy. Please try again.")
+		return
+	}
+
+	result, err := func() (*repositories.BeatmapsetSearchResult, error) {
+		defer releaseSearchSlot()
+		return ctx.State.Repositories.Beatmapsets.SearchPage(options, ctx.Context(), "Beatmaps")
+	}()
 	if errors.Is(err, context.Canceled) {
 		return
 	}
@@ -93,6 +109,19 @@ func buildBeatmapsetSearchOptions(ctx *server.Context, userId *int) (repositorie
 		options.Uncleared = ctx.QueryValue("uncleared") != ""
 	}
 	return options, page
+}
+
+func acquireSearchSlot() bool {
+	select {
+	case searchSlots <- struct{}{}:
+		return true
+	default:
+		return false
+	}
+}
+
+func releaseSearchSlot() {
+	<-searchSlots
 }
 
 func parseInt(value string) (int, bool) {
