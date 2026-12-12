@@ -2,6 +2,7 @@ package routes
 
 import (
 	"cmp"
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -61,6 +62,9 @@ func DirectSearch(ctx *server.Context) {
 	}
 
 	beatmapsets, err := ctx.State.Beatmapsets.Search(options, "Beatmaps")
+	if errors.Is(err, context.Canceled) {
+		return
+	}
 	if err != nil {
 		ctx.Logger.Error("Failed to search beatmapsets", "error", err)
 		ctx.RenderText(http.StatusOK, directError("A server error occurred. Please try again!"))
