@@ -71,7 +71,7 @@ func playerRankingLocation(ctx *server.Context) string {
 	if value, ok := queryValue(query, "c"); ok {
 		arguments = append(arguments, "country="+url.QueryEscape(value))
 	}
-	if value, ok := parseInt(query.Get("page")); ok {
+	if value, err := ctx.QueryValueInt("page"); err == nil {
 		arguments = append(arguments, "page="+strconv.Itoa(value))
 	}
 
@@ -105,7 +105,7 @@ func beatmapListLocation(query url.Values) string {
 		}
 
 		if argument.legacy != "q" {
-			if parsed, ok := parseInt(value); ok {
+			if parsed, err := strconv.Atoi(value); err == nil {
 				value = strconv.Itoa(parsed)
 			} else {
 				continue

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/osuTitanic/titanic/internal/constants"
@@ -32,7 +33,7 @@ func RankingsGlobal(ctx *server.Context) {
 	}
 
 	query := ctx.Request.URL.Query()
-	page, _ := parseInt(query.Get("page"))
+	page, _ := ctx.QueryValueInt("page")
 	if page <= 0 {
 		page = 1
 	}
@@ -213,7 +214,7 @@ func resolveRankingCountry(value string) (string, string, bool) {
 func resolveJumpTo(ctx *server.Context, query url.Values, page int, rankFor func(userId int) (int, error)) (string, int, error) {
 	jumpTo := query.Get("jumpto")
 	jumpToId := query.Get("jumpto_id")
-	userId, _ := parseInt(jumpToId)
+	userId, _ := strconv.Atoi(jumpToId)
 
 	// Attempt to resolve by username
 	if jumpTo != "" {
@@ -274,8 +275,8 @@ func resolveTotalBeatmaps(ctx *server.Context, mode constants.Mode) (int, error)
 		if !ok {
 			return 0, fmt.Errorf("unexpected value for %s", keys[i])
 		}
-		count, ok := parseInt(valueString)
-		if !ok {
+		count, err := strconv.Atoi(valueString)
+		if err != nil {
 			return 0, fmt.Errorf("invalid value for %s: %q", keys[i], valueString)
 		}
 		total += count

@@ -26,7 +26,7 @@ func ForumSearch(ctx *server.Context) {
 		currentUserId = &ctx.CurrentUser.Id
 	}
 
-	options := buildForumPostSearchOptions(query, currentUserId)
+	options := buildForumPostSearchOptions(ctx, currentUserId)
 	result, err := ctx.State.ForumPosts.SearchPage(
 		options,
 		"Topic", "Topic.Forum", "User", "User.Groups.Group",
@@ -75,38 +75,39 @@ func ForumSearch(ctx *server.Context) {
 	ctx.RenderTemplate(http.StatusOK, "pages/forum/search", view)
 }
 
-func buildForumPostSearchOptions(query url.Values, currentUserId *int) repositories.ForumPostSearchOptions {
+func buildForumPostSearchOptions(ctx *server.Context, currentUserId *int) repositories.ForumPostSearchOptions {
+	query := ctx.QueryValue("query")
 	options := repositories.ForumPostSearchOptions{
-		QueryString: query.Get("query"),
+		QueryString: query,
 		Order:       constants.SearchOrderDescending,
-		Sort:        defaultSearchSort(query.Get("query")),
+		Sort:        defaultSearchSort(query),
 		Limit:       forumSearchPostsPerPage,
 	}
 
-	if forumId, ok := parseInt(query.Get("forum")); ok && forumId > 0 {
+	if forumId, err := ctx.QueryValueInt("forum"); err == nil && forumId > 0 {
 		options.ForumId = &forumId
 	}
-	if username := strings.TrimSpace(query.Get("username")); username != "" {
+	if username := strings.TrimSpace(ctx.QueryValue("username")); username != "" {
 		options.Author = username
 	}
-	if sortValue, ok := parseInt(query.Get("sort")); ok {
+	if sortValue, err := ctx.QueryValueInt("sort"); err == nil {
 		options.Sort = repositories.ForumSearchSort(sortValue)
 	}
-	if order, ok := parseInt(query.Get("order")); ok {
+	if order, err := ctx.QueryValueInt("order"); err == nil {
 		options.Order = constants.SearchOrder(order)
 	}
 
 	if currentUserId != nil {
-		if query.Get("bookmarked") != "" {
+		if ctx.QueryValue("bookmarked") != "" {
 			options.BookmarkedByUserId = currentUserId
 		}
-		if query.Get("subscribed") != "" {
+		if ctx.QueryValue("subscribed") != "" {
 			options.SubscribedByUserId = currentUserId
 		}
 	}
 
 	page := 1
-	if parsed, ok := parseInt(query.Get("page")); ok && parsed > 1 {
+	if parsed, err := ctx.QueryValueInt("page"); err == nil && parsed > 1 {
 		page = parsed
 	}
 	options.Offset = (page - 1) * options.Limit
