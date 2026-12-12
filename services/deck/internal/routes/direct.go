@@ -157,6 +157,7 @@ func authenticateDirectUser(ctx *server.Context) (*schemas.User, error) {
 
 func buildDirectSearchOptions(ctx *server.Context, userId *int) (repositories.BeatmapsetSearchOptions, bool, error) {
 	options := repositories.BeatmapsetSearchOptions{
+		Context:     ctx.Request.Context(),
 		QueryString: ctx.QueryValue("q"),
 		Category:    constants.BeatmapCategoryAny,
 		Sort:        constants.BeatmapSortRelevance,

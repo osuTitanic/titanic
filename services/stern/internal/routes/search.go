@@ -44,6 +44,7 @@ func Search(ctx *server.Context) {
 
 func buildBeatmapsetSearchOptions(ctx *server.Context, userId *int) (repositories.BeatmapsetSearchOptions, int) {
 	options := repositories.BeatmapsetSearchOptions{
+		Context:     ctx.Request.Context(),
 		QueryString: ctx.QueryValue("query"),
 		Order:       constants.SearchOrderDescending,
 		Category:    constants.BeatmapCategoryLeaderboard,
