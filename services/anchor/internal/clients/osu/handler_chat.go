@@ -1,9 +1,12 @@
 package osu
 
 import (
+	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/Lekuruu/chio-go"
+	"github.com/osuTitanic/titanic/services/anchor/internal/models"
 	"github.com/osuTitanic/titanic/services/anchor/internal/server"
 )
 
@@ -39,7 +42,28 @@ func HandleChannelLeave(ctx *server.Context, client *OsuClient, channelName stri
 	return nil
 }
 
+func HandleSendMessage(ctx *server.Context, client *OsuClient, message models.Message) error {
+	if slices.Contains(clientChannels, message.Target()) {
+		return nil
+	}
+
+	channel := ctx.Chat.GetChannel(message.Target())
+	if channel == nil {
+		return client.DeliverChannelRevoked(message.Target())
+	}
+
+	content := message.Content()
+	if strings.HasPrefix(content, "/me") {
+		content = strings.TrimLeft(content, "/me")
+		content = fmt.Sprintf("\x01ACTION%s\x01", content)
+	}
+
+	channel.SendMessage(client, content)
+	return nil
+}
+
 func init() {
 	RegisterHandler(chio.OsuChannelJoin, HandleChannelJoin)
 	RegisterHandler(chio.OsuChannelLeave, HandleChannelLeave)
+	RegisterHandler(chio.OsuSendIrcMessage, HandleSendMessage)
 }

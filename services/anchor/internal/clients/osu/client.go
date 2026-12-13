@@ -175,8 +175,8 @@ func (client *OsuClient) OnLoginSuccess(ctx *server.Context) {
 			continue
 		}
 		if channel.Autojoin() {
-			client.io.WriteChannelAvailableAutojoin(client.adapter, channel)
 			channel.Add(client, false) // <- automatically add client since the channel is autojoin
+			client.io.WriteChannelAvailableAutojoin(client.adapter, channel)
 			continue
 		}
 		client.io.WriteChannelAvailable(client.adapter, channel)
@@ -274,7 +274,7 @@ func (client *OsuClient) DeliverAwayNotice(string) error {
 }
 
 func (client *OsuClient) DeliverChannelJoined(channel models.Channel) error {
-	return client.io.WriteChannelAvailable(client.adapter, channel)
+	return client.io.WriteChannelJoinSuccess(client.adapter, channel.Name())
 }
 
 func (client *OsuClient) DeliverChannelRevoked(channel string) error {
