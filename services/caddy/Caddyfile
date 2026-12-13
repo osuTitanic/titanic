@@ -338,7 +338,7 @@ https://{$DOMAIN_NAME} {
 	}
 
 	handle /ss/* {
-		reverse_proxy deck {
+		reverse_proxy stern {
 			import proxy_headers
 		}
 	}
