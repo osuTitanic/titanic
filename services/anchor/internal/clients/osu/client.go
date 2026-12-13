@@ -194,14 +194,9 @@ func (client *OsuClient) OnLoginSuccess(ctx *server.Context) {
  */
 
 func (client *OsuClient) OnPacketReceived(packet *chio.BanchoPacket, ctx *server.Context) error {
-	client.Logger.Debug(
-		"Packet received",
-		"id", packet.Id,
-		"data", packet.Data,
-	)
-
-	// TODO: packet handler
-	return nil
+	client.Logger.Debug("Packet received", "id", packet.Id, "data", packet.Data)
+	client.LastResponse = time.Now()
+	return DispatchHandler(packet, ctx, client)
 }
 
 /*
