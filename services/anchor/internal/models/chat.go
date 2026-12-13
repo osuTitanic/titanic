@@ -13,7 +13,7 @@ type Channel interface {
 	Owner() string
 	UserCount() int
 
-	AutoJoin() bool
+	Autojoin() bool
 	Public() bool
 
 	CanRead(UserPresence) bool

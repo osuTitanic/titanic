@@ -24,7 +24,7 @@ func RegisterHandler[T any](id chio.PacketId, handler PacketHandler[T]) {
 func DispatchHandler(packet *chio.BanchoPacket, ctx *server.Context, client *OsuClient) error {
 	handler, ok := PacketHandlers[packet.Id]
 	if !ok {
-		return fmt.Errorf("unhandled packet ID %s", packet.Id.String())
+		return fmt.Errorf("unhandled packet: '%s'", packet.Id.String())
 	}
 	return handler(ctx, client, packet.Data)
 }

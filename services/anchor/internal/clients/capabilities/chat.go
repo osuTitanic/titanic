@@ -11,7 +11,7 @@ type Channels interface {
 	DeliverChannelList(...models.Channel) error
 	DeliverChannelUpdate(models.Channel) error
 	DeliverChannelJoined(models.Channel) error
-	DeliverChannelRevoked(models.Channel) error
+	DeliverChannelRevoked(string) error
 }
 
 type ChannelMembers interface {

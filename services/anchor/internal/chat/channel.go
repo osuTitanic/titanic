@@ -73,21 +73,32 @@ func (channel *Channel) SetModerated(moderated bool) {
 	channel.moderated = moderated
 }
 
-func (channel *Channel) CanRead(user models.UserPresence) bool {
-	return user.Permissions()&channel.permissionsRead != 0
+func (channel *Channel) CanRead(client models.UserPresence) bool {
+	return client.Permissions()&channel.permissionsRead != 0
 }
 
-func (channel *Channel) CanWrite(user models.UserPresence) bool {
+func (channel *Channel) CanWrite(client models.UserPresence) bool {
 	// TODO: test if this actually works lol
 	if channel.moderated {
-		return user.Permissions()&chio.PermissionsFriend != 0 || user.Permissions()&chio.PermissionsPeppy != 0
+		return client.Permissions()&chio.PermissionsFriend != 0 || client.Permissions()&chio.PermissionsPeppy != 0
 	}
-	return user.Permissions()&channel.permissionsWrite != 0
+	return client.Permissions()&channel.permissionsWrite != 0
 }
 
-func (channel *Channel) Add(user bancho.Client) bool {
+func (channel *Channel) Add(client bancho.Client) bool {
+	success := channel.sessions.Add(client)
+	if !success {
+		return false
+	}
 	// TODO: revoked / success feedback for client & channel join feedback to all channel users
-	return channel.sessions.Add(user)
+
+	channel.logger.Info(
+		"User joined",
+		"id", client.Id(),
+		"name", client.Name(),
+		"session", client.Session(),
+	)
+	return true
 }
 
 func (channel *Channel) Remove(session bancho.SessionId) bool {

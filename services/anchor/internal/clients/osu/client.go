@@ -277,8 +277,8 @@ func (client *OsuClient) DeliverChannelJoined(channel models.Channel) error {
 	return client.io.WriteChannelAvailable(client.adapter, channel)
 }
 
-func (client *OsuClient) DeliverChannelRevoked(channel models.Channel) error {
-	return client.io.WriteChannelRevoked(client.adapter, channel.Name())
+func (client *OsuClient) DeliverChannelRevoked(channel string) error {
+	return client.io.WriteChannelRevoked(client.adapter, channel)
 }
 
 func (client *OsuClient) DeliverChannelList(channels ...models.Channel) (err error) {
@@ -287,7 +287,7 @@ func (client *OsuClient) DeliverChannelList(channels ...models.Channel) (err err
 			continue
 		}
 
-		if channel.AutoJoin() {
+		if channel.Autojoin() {
 			err = client.io.WriteChannelAvailableAutojoin(client.adapter, channel)
 		} else {
 			err = client.io.WriteChannelAvailable(client.adapter, channel)

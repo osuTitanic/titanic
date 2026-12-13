@@ -19,3 +19,43 @@ func (list *userInfoList) UserCount() int {
 func (list *userInfoList) User(index int) chio.UserInfo {
 	return list.users[index]
 }
+
+type localChannel struct {
+	name string
+}
+
+func newLocalChannel(name string) *localChannel {
+	return &localChannel{name: name}
+}
+
+func (channel *localChannel) Name() string {
+	return channel.name
+}
+
+func (channel *localChannel) Topic() string {
+	return "Client-side channel"
+}
+
+func (channel *localChannel) Owner() string {
+	return "BanchoBot"
+}
+
+func (channel *localChannel) UserCount() int {
+	return 1
+}
+
+func (channel *localChannel) Autojoin() bool {
+	return false
+}
+
+func (channel *localChannel) Public() bool {
+	return false
+}
+
+func (channel *localChannel) CanRead(_ models.UserPresence) bool {
+	return true
+}
+
+func (channel *localChannel) CanWrite(_ models.UserPresence) bool {
+	return true
+}
