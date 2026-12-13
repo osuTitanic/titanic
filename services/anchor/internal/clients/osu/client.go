@@ -161,7 +161,7 @@ func (client *OsuClient) OnLoginSuccess(ctx *server.Context) {
 	client.io.WriteLoginPermissions(client.adapter, client.Permissions())
 
 	// TODO: friends list
-	// TODO: title update
+	client.io.WriteTitleUpdate(client.adapter, ctx.State.Config.MenuIconImage, ctx.State.Config.MenuIconUrl)
 
 	client.DeliverUserPresence(client)
 	client.DeliverStats(client)
