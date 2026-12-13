@@ -241,3 +241,22 @@ func (client *ClientBase) UpdateStats() bool {
 	// 		 user has received that update. we'll see if that will work.
 	return false
 }
+
+/*
+ * Friends
+ */
+
+func (client *ClientBase) FriendIds() []int32 {
+	if client.user == nil {
+		return []int32{}
+	}
+
+	result := make([]int32, len(client.user.Relationships))
+	for _, entry := range client.user.Relationships {
+		if entry.Status != constants.RelationshipStatusFriend {
+			continue
+		}
+		result = append(result, int32(entry.TargetId))
+	}
+	return result
+}

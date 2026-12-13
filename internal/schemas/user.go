@@ -55,7 +55,7 @@ type User struct {
 	Notifications       []*Notification         `gorm:"foreignKey:UserId;references:Id"`
 	Permissions         []*UserPermission       `gorm:"foreignKey:UserId;references:Id"`
 	Achievements        []*Achievement          `gorm:"foreignKey:UserId;references:Id"`
-	Screenshots         []*Image           `gorm:"foreignKey:UserId;references:Id"`
+	Screenshots         []*Image                `gorm:"foreignKey:UserId;references:Id"`
 	Favourites          []*BeatmapFavourite     `gorm:"foreignKey:UserId;references:Id"`
 	Groups              []*GroupEntry           `gorm:"foreignKey:UserId;references:Id"`
 	Badges              []*Badge                `gorm:"foreignKey:UserId;references:Id"`

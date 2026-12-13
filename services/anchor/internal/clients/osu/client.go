@@ -106,7 +106,6 @@ func (client *OsuClient) OnLoginReceived(
 		"Groups",
 		"Groups.Group",
 		"Relationships",
-		"TargetRelationships",
 	)
 	if err != nil {
 		client.Logger.Error("Failed to fetch user", "username", username, "err", err)
@@ -160,7 +159,7 @@ func (client *OsuClient) OnLoginSuccess(ctx *server.Context) {
 	client.io.WriteLoginReply(client.adapter, client.Id())
 	client.io.WriteLoginPermissions(client.adapter, client.Permissions())
 
-	// TODO: friends list
+	client.io.WriteFriendsList(client.adapter, client.FriendIds())
 	client.io.WriteTitleUpdate(client.adapter, ctx.State.Config.MenuIconImage, ctx.State.Config.MenuIconUrl)
 
 	client.DeliverUserPresence(client)
