@@ -1,3 +1,7 @@
 package osu
 
-// TODO: Misc packets implementation (beatmap info, ping / pong, error, ...)
+// TODO: Pong
+// TODO: Exit
+// TODO: Error report
+// TODO: Change friend-only DMs
+// TODO: Beatmap info

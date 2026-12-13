@@ -1,3 +1,5 @@
 package osu
 
-// TODO: Spectator packets implementation
+// TODO: Start / Stop spectating
+// TODO: Can't spectate
+// TODO: Spectate frames

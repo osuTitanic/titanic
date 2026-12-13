@@ -62,6 +62,9 @@ func HandleSendMessage(ctx *server.Context, client *OsuClient, message models.Me
 	return nil
 }
 
+// TODO: Private messages
+// TODO: Away message
+
 func init() {
 	RegisterHandler(chio.OsuChannelJoin, HandleChannelJoin)
 	RegisterHandler(chio.OsuChannelLeave, HandleChannelLeave)
