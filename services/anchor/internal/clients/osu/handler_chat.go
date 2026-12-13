@@ -15,7 +15,7 @@ var clientChannels = []string{
 	"#highlight",
 }
 
-func HandleChannelJoin(ctx *server.Context, client *OsuClient, channelName string) error {
+func handleChannelJoin(ctx *server.Context, client *OsuClient, channelName string) error {
 	if slices.Contains(clientChannels, channelName) {
 		channel := newLocalChannel(channelName)
 		return client.DeliverChannelJoined(channel)
@@ -33,7 +33,7 @@ func HandleChannelJoin(ctx *server.Context, client *OsuClient, channelName strin
 	return nil
 }
 
-func HandleChannelLeave(ctx *server.Context, client *OsuClient, channelName string) error {
+func handleChannelLeave(ctx *server.Context, client *OsuClient, channelName string) error {
 	channel := ctx.Chat.GetChannel(channelName)
 	if channel == nil {
 		return client.DeliverChannelRevoked(channelName)
@@ -42,7 +42,7 @@ func HandleChannelLeave(ctx *server.Context, client *OsuClient, channelName stri
 	return nil
 }
 
-func HandleSendMessage(ctx *server.Context, client *OsuClient, message models.Message) error {
+func handleSendMessage(ctx *server.Context, client *OsuClient, message models.Message) error {
 	if slices.Contains(clientChannels, message.Target()) {
 		return nil
 	}
@@ -66,7 +66,7 @@ func HandleSendMessage(ctx *server.Context, client *OsuClient, message models.Me
 // TODO: Away message
 
 func init() {
-	RegisterHandler(chio.OsuChannelJoin, HandleChannelJoin)
-	RegisterHandler(chio.OsuChannelLeave, HandleChannelLeave)
-	RegisterHandler(chio.OsuSendIrcMessage, HandleSendMessage)
+	RegisterHandler(chio.OsuChannelJoin, handleChannelJoin)
+	RegisterHandler(chio.OsuChannelLeave, handleChannelLeave)
+	RegisterHandler(chio.OsuSendIrcMessage, handleSendMessage)
 }
