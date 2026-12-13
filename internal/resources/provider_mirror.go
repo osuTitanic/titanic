@@ -2,6 +2,7 @@ package resources
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -142,8 +143,15 @@ func (resolver *MirrorResolver) PerformMirrorRequest(ctx context.Context, url st
 	if resolver.CheckRatelimit(ctx, mirror.Url) {
 		return nil
 	}
-
 	response, err := resolver.session.Get(ctx, url)
+
+	if errors.Is(err, context.Canceled) {
+		resolver.logger.Debug(
+			"Mirror request canceled",
+			"url", url, "error", err.Error(),
+		)
+		return nil
+	}
 	if err != nil {
 		resolver.logger.Error(
 			"Failed to send request",
