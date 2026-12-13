@@ -17,7 +17,7 @@ func Screenshot(ctx *server.Context) {
 		return
 	}
 
-	screenshot, err := ctx.State.Screenshots.ById(id)
+	screenshot, err := ctx.State.Images.ById(id)
 	if err != nil {
 		InternalServerError(ctx)
 		return
@@ -71,7 +71,7 @@ func ScreenshotRedirect(ctx *server.Context) {
 		return
 	}
 
-	screenshot, err := ctx.State.Screenshots.ById(id)
+	screenshot, err := ctx.State.Images.ById(id)
 	if err != nil {
 		InternalServerError(ctx)
 		return

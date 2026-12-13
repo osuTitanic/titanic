@@ -205,7 +205,7 @@ func anonymizeUser(
 	if err := transaction.Favourites.DeleteByUserId(user.Id); err != nil {
 		return fmt.Errorf("failed to delete beatmap favourites for user %d: %w", user.Id, err)
 	}
-	if err := transaction.Screenshots.DeleteByUserId(user.Id); err != nil {
+	if err := transaction.Images.DeleteByUserId(user.Id); err != nil {
 		return fmt.Errorf("failed to delete screenshots for user %d: %w", user.Id, err)
 	}
 
