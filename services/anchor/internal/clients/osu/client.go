@@ -133,6 +133,7 @@ func (client *OsuClient) OnLoginReceived(
 		client.DeliverError(chio.UserInactive)
 		return false
 	}
+	// TODO: Check if restriction has expired
 
 	client.ApplyUser(user, user.PreferredMode)
 	client.UpdateGeolocation(client.Info.DisplayCity, ctx.State.Location)
