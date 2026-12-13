@@ -85,7 +85,10 @@ func ScreenshotRedirect(ctx *server.Context) {
 		return
 	}
 
-	if time.Since(screenshot.CreatedAt) > 7*24*time.Hour {
+	expired := time.Since(screenshot.CreatedAt) > 7*24*time.Hour
+	ignore := ctx.Permissions().IsModerator()
+
+	if expired && !ignore {
 		ctx.Response.WriteHeader(404)
 		return
 	}
