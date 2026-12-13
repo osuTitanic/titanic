@@ -41,4 +41,5 @@ func HandleChannelLeave(ctx *server.Context, client *OsuClient, channelName stri
 
 func init() {
 	RegisterHandler(chio.OsuChannelJoin, HandleChannelJoin)
+	RegisterHandler(chio.OsuChannelLeave, HandleChannelLeave)
 }
