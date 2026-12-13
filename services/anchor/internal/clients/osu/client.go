@@ -42,7 +42,7 @@ type OsuClient struct {
 func (client *OsuClient) Close(ctx *server.Context) error {
 	session := client.Session()
 	ctx.Players.Remove(session)
-	ctx.Chat.RemoveUserSession(session)
+	ctx.Chat.RemoveClient(client)
 	return nil
 }
 
@@ -176,7 +176,7 @@ func (client *OsuClient) OnLoginSuccess(ctx *server.Context) {
 		}
 		if channel.Autojoin() {
 			client.io.WriteChannelAvailableAutojoin(client.adapter, channel)
-			channel.Add(client) // <- automatically add client since the channel is autojoin
+			channel.Add(client, false) // <- automatically add client since the channel is autojoin
 			continue
 		}
 		client.io.WriteChannelAvailable(client.adapter, channel)

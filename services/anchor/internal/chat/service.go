@@ -62,9 +62,9 @@ func (service *ChatService) RemoveChannel(name string) bool {
 	return true
 }
 
-func (service *ChatService) RemoveUserSession(session bancho.SessionId) {
+func (service *ChatService) RemoveClient(client bancho.Client) {
 	for channel := range service.GetChannels() {
-		channel.Remove(session)
+		channel.Remove(client, true)
 	}
 }
 

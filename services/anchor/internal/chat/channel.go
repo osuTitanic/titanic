@@ -85,25 +85,41 @@ func (channel *Channel) CanWrite(client models.UserPresence) bool {
 	return client.Permissions()&channel.permissionsWrite != 0
 }
 
-func (channel *Channel) Add(client bancho.Client) bool {
+func (channel *Channel) Add(client bancho.Client, feedback bool) bool {
 	success := channel.sessions.Add(client)
-	if !success {
-		return false
+	if success {
+		channel.logger.Info(
+			"User joined",
+			"id", client.Id(),
+			"name", client.Name(),
+			"session", client.Session(),
+		)
+		// TODO: channel join feedback to all channel users
 	}
-	// TODO: revoked / success feedback for client & channel join feedback to all channel users
 
-	channel.logger.Info(
-		"User joined",
-		"id", client.Id(),
-		"name", client.Name(),
-		"session", client.Session(),
-	)
-	return true
+	cap, canReceive := bancho.ClientWith[capabilities.Channels](client)
+	if !canReceive || !feedback {
+		return success
+	}
+
+	if !success {
+		cap.DeliverChannelRevoked(channel.Name())
+		return false
+	} else {
+		cap.DeliverChannelJoined(channel)
+		return true
+	}
 }
 
-func (channel *Channel) Remove(session bancho.SessionId) bool {
-	// TODO: revoked feedback to session & channel leave feedback to all channel users
-	return channel.sessions.Remove(session)
+func (channel *Channel) Remove(client bancho.Client, kick bool) bool {
+	cap, canReceive := bancho.ClientWith[capabilities.Channels](client)
+
+	if kick && canReceive {
+		cap.DeliverChannelRevoked(channel.Name())
+	}
+
+	// TODO: channel leave feedback to all channel users
+	return channel.sessions.Remove(client.Session())
 }
 
 func (channel *Channel) SendMessage(sender bancho.Client, content string) {

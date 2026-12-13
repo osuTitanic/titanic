@@ -24,6 +24,11 @@ type Client interface {
 	// such as capabilities.Chat for IRC clients, or capabilities.Spectator for osu! clients
 }
 
+func ClientWith[T any](client Client) (T, bool) {
+	capability, ok := client.(T)
+	return capability, ok
+}
+
 type ClientBase struct {
 	Client
 

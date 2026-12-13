@@ -25,10 +25,18 @@ func HandleChannelJoin(ctx *server.Context, client *OsuClient, channelName strin
 	if channel == nil {
 		return client.DeliverChannelRevoked(channelName)
 	}
-	if !channel.Add(client) {
+
+	channel.Add(client, true)
+	return nil
+}
+
+func HandleChannelLeave(ctx *server.Context, client *OsuClient, channelName string) error {
+	channel := ctx.Chat.GetChannel(channelName)
+	if channel == nil {
 		return client.DeliverChannelRevoked(channelName)
 	}
-	return client.DeliverChannelJoined(channel)
+	channel.Remove(client, false)
+	return nil
 }
 
 func init() {
