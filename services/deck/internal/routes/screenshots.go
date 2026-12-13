@@ -34,8 +34,8 @@ func Screenshot(ctx *server.Context) {
 	}
 	// TODO: Screenshot cooldown
 
-	screenshot := &schemas.Screenshot{UserId: user.Id}
-	if err := ctx.State.Screenshots.Create(screenshot); err != nil {
+	screenshot := &schemas.Image{UserId: user.Id}
+	if err := ctx.State.Images.Create(screenshot); err != nil {
 		ctx.Logger.Error("Failed to create screenshot", "user_id", user.Id, "error", err)
 		ctx.Response.WriteHeader(http.StatusInternalServerError)
 		return
@@ -100,8 +100,8 @@ func readScreenshot(ctx *server.Context) ([]byte, bool) {
 	}
 }
 
-func deleteScreenshotRecord(ctx *server.Context, screenshot *schemas.Screenshot) {
-	if err := ctx.State.Screenshots.Delete(screenshot); err != nil {
+func deleteScreenshotRecord(ctx *server.Context, screenshot *schemas.Image) {
+	if err := ctx.State.Images.Delete(screenshot); err != nil {
 		ctx.Logger.Error("Failed to remove screenshot record", "id", screenshot.Id, "error", err)
 	}
 }

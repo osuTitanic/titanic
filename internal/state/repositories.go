@@ -19,7 +19,7 @@ type Repositories struct {
 	Notifications *repositories.NotificationRepository
 	Activities    *repositories.ActivityRepository
 	Achievements  *repositories.AchievementRepository
-	Screenshots   *repositories.ScreenshotRepository
+	Images        *repositories.ImageRepository
 
 	// Groups & Permissions
 	Groups      *repositories.GroupRepository
@@ -118,7 +118,7 @@ func NewRepositories(db *gorm.DB) *Repositories {
 		ReleasesExtra:    repositories.NewExtraReleaseRepository(db),
 		ReleasesOfficial: repositories.NewReleasesOfficialRepository(db),
 		ResourceMirrors:  repositories.NewResourceMirrorRepository(db),
-		Screenshots:      repositories.NewScreenshotRepository(db),
+		Images:           repositories.NewScreenshotRepository(db),
 		Activity:         repositories.NewBanchoActivityRepository(db),
 		BeatmapPacks:     repositories.NewBeatmapPackRepository(db),
 		WikiPages:        repositories.NewWikiPageRepository(db),

@@ -153,7 +153,7 @@ func ScreenshotImage(ctx *server.Context) {
 		return
 	}
 
-	screenshot, err := ctx.State.Screenshots.ById(id)
+	screenshot, err := ctx.State.Images.ById(id)
 	if err != nil {
 		ctx.Response.WriteHeader(http.StatusInternalServerError)
 		return
@@ -206,7 +206,7 @@ func ScreenshotRedirect(ctx *server.Context) {
 		return
 	}
 
-	screenshot, err := ctx.State.Screenshots.ById(id)
+	screenshot, err := ctx.State.Images.ById(id)
 	if err != nil {
 		ctx.Response.WriteHeader(http.StatusInternalServerError)
 		return
