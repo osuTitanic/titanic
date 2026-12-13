@@ -175,7 +175,7 @@ func (client *OsuClient) OnLoginSuccess(ctx *server.Context) {
 			continue
 		}
 		if channel.Autojoin() {
-			channel.Add(client, false) // <- automatically add client since the channel is autojoin
+			channel.Add(client) // <- automatically add client since the channel is autojoin
 			client.io.WriteChannelAvailableAutojoin(client.adapter, channel)
 			continue
 		}

@@ -29,7 +29,7 @@ func HandleChannelJoin(ctx *server.Context, client *OsuClient, channelName strin
 		return client.DeliverChannelRevoked(channelName)
 	}
 
-	channel.Add(client, true)
+	channel.Add(client)
 	return nil
 }
 

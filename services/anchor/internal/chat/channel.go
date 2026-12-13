@@ -85,7 +85,7 @@ func (channel *Channel) CanWrite(client models.UserPresence) bool {
 	return client.Permissions()&channel.permissionsWrite != 0
 }
 
-func (channel *Channel) Add(client bancho.Client, feedback bool) bool {
+func (channel *Channel) Add(client bancho.Client) bool {
 	success := channel.sessions.Add(client)
 	if success {
 		channel.logger.Info(
@@ -98,7 +98,7 @@ func (channel *Channel) Add(client bancho.Client, feedback bool) bool {
 	}
 
 	cap, canReceive := bancho.ClientWith[capabilities.Channels](client)
-	if !canReceive || !feedback {
+	if !canReceive {
 		return success
 	}
 
@@ -128,7 +128,7 @@ func (channel *Channel) SendMessage(sender bancho.Client, content string) {
 		content: content,
 		target:  channel.Name(),
 	}
-	for session := range channel.sessions.With[capabilities.Chat]() {
+	for session := range channel.sessions.With[capabilities.Chat](sender.Session()) {
 		session.DeliverMessage(msg)
 	}
 }

@@ -3,6 +3,7 @@ package bancho
 import (
 	"iter"
 	"maps"
+	"slices"
 	"sync/atomic"
 )
 
@@ -113,9 +114,13 @@ func (collection *SessionCollection[T]) Iter() iter.Seq[T] {
 	return maps.Values(collection.bySession)
 }
 
-func (collection *SessionCollection[T]) With[E any]() iter.Seq[E] {
+func (collection *SessionCollection[T]) With[E any](skip ...SessionId) iter.Seq[E] {
 	return func(yield func(E) bool) {
 		for session := range collection.Iter() {
+			if slices.Contains(skip, session.Session()) {
+				continue
+			}
+
 			typed, ok := any(session).(E)
 			if !ok {
 				continue
