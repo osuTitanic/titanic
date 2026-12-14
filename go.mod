@@ -6,6 +6,7 @@ go 1.27.1
 
 require (
 	github.com/7mochi/osu-native-go v0.0.0-20260810174832-58149246cddd
+	github.com/7mochi/pppp/go v0.0.0-20261214193735-db767ee316bb
 	github.com/CloudyKit/jet/v6 v6.3.3
 	github.com/Lekuruu/bbgo v0.0.0-20260921170824-78e5ddece2f6
 	github.com/Lekuruu/ffmpeg-go v0.0.0-20251103082554-f0200a557735
