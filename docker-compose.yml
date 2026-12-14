@@ -82,7 +82,6 @@ services:
       - 13384:13384
     volumes:
       - "./.data:/bancho/.data"
-      - "./.data/logs/bancho:/bancho/logs"
     # Hide database & redis data files from regular services
     tmpfs:
       - "/bancho/.data/postgres:ro,size=1m"
@@ -161,7 +160,6 @@ services:
       - titanic
     volumes:
       - "./.data:/bot/.data"
-      - "./.data/logs/bot:/bot/logs"
     # Hide database & redis data files from regular services
     tmpfs:
       - "/bot/.data/postgres:ro,size=1m"
@@ -267,7 +265,6 @@ services:
     # Uncomment to access keel from outside
     # - 127.0.0.1:8090:80
     volumes:
-      - "./.data/logs/keel:/keel/logs"
       - "./.data:/keel/.data"
     # Hide database & redis data files from regular services
     tmpfs:
