@@ -1,4 +1,4 @@
-//go:build !rosu && !native
+//go:build !rosu && !native && !pppp
 
 package performance
 
