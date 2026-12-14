@@ -28,7 +28,7 @@
     "go.inlayHints.rangeVariableTypes": true,
     "gopls": {
         "build.buildFlags": [
-            "-tags=integration,native"
+            "-tags=integration,pppp"
         ],
         "ui.diagnostic.analyses": {
             "ST1000": false,
