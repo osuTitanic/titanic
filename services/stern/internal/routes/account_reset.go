@@ -163,6 +163,20 @@ func completePasswordReset(ctx *server.Context, token string) {
 		return
 	}
 
+	if err := ctx.State.SessionStore.DeleteAll(ctx.Context(), verification.UserId); err != nil {
+		ctx.Logger.Warn("Failed to delete website sessions", "user_id", verification.UserId, "error", err)
+	}
+	if err := ctx.State.SessionStoreApi.DeleteAll(ctx.Context(), verification.UserId); err != nil {
+		ctx.Logger.Warn("Failed to delete api sessions", "user_id", verification.UserId, "error", err)
+	}
+
+	if err := ctx.State.CSRFStore.Delete(ctx.Context(), verification.UserId); err != nil {
+		ctx.Logger.Warn("Failed to delete csrf token", "user_id", verification.UserId, "error", err)
+	}
+	if err := ctx.State.BanchoEvents.Logout(ctx.Context(), verification.UserId); err != nil {
+		ctx.Logger.Warn("Failed to dispatch bancho logout event", "user_id", verification.UserId, "error", err)
+	}
+
 	ctx.Logger.Info("User successfully reset their password", "user_id", verification.UserId, "username", verification.Username())
 	RenderVerificationPage(ctx, verification, true, false, "")
 }

@@ -35,7 +35,7 @@ func WebsiteLogin(app *state.State, user *schemas.User, w http.ResponseWriter, r
 	cookie := authentication.NewWebsiteSessionCookie(
 		app.Config,
 		r,
-		session.Id,
+		session.Token(),
 		expiry,
 	)
 	http.SetCookie(w, cookie)
@@ -65,7 +65,7 @@ func ResolveWebsiteUser(app *state.State, r *http.Request) (*schemas.User, error
 func WebsiteLogout(app *state.State, w http.ResponseWriter, r *http.Request) error {
 	cookie, err := r.Cookie(authentication.WebsiteSessionCookieName)
 	if err == nil {
-		if err := app.SessionStore.Delete(r.Context(), cookie.Value); err != nil {
+		if err := app.SessionStore.DeleteToken(r.Context(), cookie.Value); err != nil {
 			return err
 		}
 	}

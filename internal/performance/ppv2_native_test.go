@@ -42,6 +42,7 @@ func TestPPv2ServiceNative(t *testing.T) {
 	if pp <= 0 || math.IsNaN(pp) {
 		t.Fatalf("unexpected performance: %f", pp)
 	}
+	t.Logf("calculated star rating: %f", pp)
 }
 
 func TestNativeModAcronyms(t *testing.T) {

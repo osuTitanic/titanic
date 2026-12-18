@@ -25,10 +25,10 @@ func TestWebsiteSessionStoreWithRedisContainer(t *testing.T) {
 	}
 
 	if err := store.Upsert(ctx, session, now); err != nil {
-		t.Fatalf("failed to upsert website session: %v", err)
+		t.Fatalf("failed to upsert website session %q: %v", session.Id, err)
 	}
 
-	got, err := store.Validate(ctx, session.Id, now.Add(time.Minute))
+	got, err := store.Validate(ctx, session.Token(), now.Add(time.Minute))
 	if err != nil {
 		t.Fatalf("failed to validate website session: %v", err)
 	}
@@ -42,10 +42,11 @@ func TestWebsiteSessionStoreWithRedisContainer(t *testing.T) {
 		t.Fatalf("user id = %d, want %d", got.UserId, session.UserId)
 	}
 
-	if err := store.Delete(ctx, session.Id); err != nil {
+	if err := store.Delete(ctx, session.UserId, session.Id); err != nil {
 		t.Fatalf("failed to delete website session: %v", err)
 	}
-	got, err = store.Get(ctx, session.Id)
+
+	got, err = store.Get(ctx, session.UserId, session.Id)
 	if err != nil {
 		t.Fatalf("failed to get deleted website session: %v", err)
 	}

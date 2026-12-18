@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -15,6 +16,7 @@ const DefaultSessionPrefix = "authentication:session:"
 var (
 	ErrMissingSessionStore = errors.New("authentication: missing session store")
 	ErrMissingClaims       = errors.New("authentication: missing token claims")
+	ErrInvalidUserId       = errors.New("authentication: invalid user id")
 )
 
 type Session struct {
@@ -38,21 +40,24 @@ func NewSessionStore(client redis.Cmdable) *SessionStore {
 	}
 }
 
-func SessionRedisKey(tokenId string) string {
-	return DefaultSessionPrefix + tokenId
+func SessionRedisKey(userId int) string {
+	return DefaultSessionPrefix + strconv.Itoa(userId)
 }
 
-func (store *SessionStore) SessionRedisKey(tokenId string) string {
+func (store *SessionStore) SessionRedisKey(userId int) string {
 	prefix := DefaultSessionPrefix
 	if store != nil && store.Prefix != "" {
 		prefix = store.Prefix
 	}
-	return prefix + tokenId
+	return prefix + strconv.Itoa(userId)
 }
 
 func NewSessionFromClaims(claims *TokenClaims) (*Session, error) {
 	if claims == nil {
 		return nil, ErrMissingClaims
+	}
+	if claims.Id <= 0 {
+		return nil, ErrInvalidUserId
 	}
 	if claims.TokenId == "" {
 		return nil, ErrMissingTokenId
@@ -72,7 +77,7 @@ func NewSessionFromClaims(claims *TokenClaims) (*Session, error) {
 }
 
 func (store *SessionStore) Upsert(ctx context.Context, claims *TokenClaims, now time.Time) (*Session, error) {
-	if store == nil || store.Redis == nil {
+	if store.Redis == nil {
 		return nil, ErrMissingSessionStore
 	}
 	if now.IsZero() {
@@ -88,28 +93,38 @@ func (store *SessionStore) Upsert(ctx context.Context, claims *TokenClaims, now 
 	if ttl <= 0 {
 		return nil, ErrExpiredToken
 	}
+	if ttl < time.Second {
+		ttl = time.Second
+	}
 
 	payload, err := json.Marshal(session)
 	if err != nil {
 		return nil, fmt.Errorf("authentication: marshal session: %w", err)
 	}
 
-	if err := store.Redis.Set(ctx, store.SessionRedisKey(session.TokenId), payload, ttl).Err(); err != nil {
+	key := store.SessionRedisKey(session.UserId)
+	pipe := store.Redis.TxPipeline()
+	pipe.HSet(ctx, key, session.TokenId, payload)
+	pipe.HExpire(ctx, key, ttl, session.TokenId)
+	if _, err := pipe.Exec(ctx); err != nil {
 		return nil, err
 	}
 
 	return session, nil
 }
 
-func (store *SessionStore) Get(ctx context.Context, tokenId string) (*Session, error) {
-	if store == nil || store.Redis == nil {
+func (store *SessionStore) Get(ctx context.Context, userId int, tokenId string) (*Session, error) {
+	if store.Redis == nil {
 		return nil, ErrMissingSessionStore
+	}
+	if userId <= 0 {
+		return nil, ErrInvalidUserId
 	}
 	if tokenId == "" {
 		return nil, ErrMissingTokenId
 	}
 
-	payload, err := store.Redis.Get(ctx, store.SessionRedisKey(tokenId)).Bytes()
+	payload, err := store.Redis.HGet(ctx, store.SessionRedisKey(userId), tokenId).Bytes()
 	if errors.Is(err, redis.Nil) {
 		return nil, nil
 	}
@@ -121,13 +136,16 @@ func (store *SessionStore) Get(ctx context.Context, tokenId string) (*Session, e
 	if err := json.Unmarshal(payload, &session); err != nil {
 		return nil, fmt.Errorf("authentication: decode session: %w", err)
 	}
+	if session.UserId != userId || session.TokenId != tokenId {
+		return nil, nil
+	}
 
 	return &session, nil
 }
 
 func (store *SessionStore) Validate(ctx context.Context, claims *TokenClaims, now time.Time) (bool, error) {
-	if claims == nil {
-		return false, ErrMissingClaims
+	if claims.Id <= 0 {
+		return false, ErrInvalidUserId
 	}
 	if now.IsZero() {
 		now = time.Now()
@@ -136,7 +154,7 @@ func (store *SessionStore) Validate(ctx context.Context, claims *TokenClaims, no
 		return false, ErrExpiredToken
 	}
 
-	session, err := store.Get(ctx, claims.TokenId)
+	session, err := store.Get(ctx, claims.Id, claims.TokenId)
 	if err != nil {
 		return false, err
 	}
@@ -169,20 +187,32 @@ func (store *SessionStore) Validate(ctx context.Context, claims *TokenClaims, no
 	return true, nil
 }
 
-func (store *SessionStore) Delete(ctx context.Context, tokenId string) error {
-	if store == nil || store.Redis == nil {
+func (store *SessionStore) Delete(ctx context.Context, userId int, tokenId string) error {
+	if store.Redis == nil {
 		return ErrMissingSessionStore
+	}
+	if userId <= 0 {
+		return ErrInvalidUserId
 	}
 	if tokenId == "" {
 		return ErrMissingTokenId
 	}
-
-	return store.Redis.Del(ctx, store.SessionRedisKey(tokenId)).Err()
+	return store.Redis.HDel(ctx, store.SessionRedisKey(userId), tokenId).Err()
 }
 
 func (store *SessionStore) DeleteClaims(ctx context.Context, claims *TokenClaims) error {
 	if claims == nil {
 		return ErrMissingClaims
 	}
-	return store.Delete(ctx, claims.TokenId)
+	return store.Delete(ctx, claims.Id, claims.TokenId)
+}
+
+func (store *SessionStore) DeleteAll(ctx context.Context, userId int) error {
+	if store.Redis == nil {
+		return ErrMissingSessionStore
+	}
+	if userId <= 0 {
+		return ErrInvalidUserId
+	}
+	return store.Redis.Del(ctx, store.SessionRedisKey(userId)).Err()
 }
