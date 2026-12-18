@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	postgresImage    = "postgres:17-alpine"
+	postgresImage    = "postgres:19-alpine"
 	postgresDB       = "bancho"
 	postgresUser     = "bancho"
 	postgresPassword = "examplePassword"

@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:17
+    image: postgres:19-trixie
     restart: unless-stopped
     environment:
       - PGUSER=${POSTGRES_USER}
@@ -10,7 +10,7 @@ services:
     ports:
       - "127.0.0.1:${POSTGRES_PORT}:5432"
     volumes:
-      - "./.data/postgres:/var/lib/postgresql/data"
+      - "./.data/postgres:/var/lib/postgresql"
     networks:
       - titanic
     healthcheck:
