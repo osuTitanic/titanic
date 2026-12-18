@@ -112,13 +112,13 @@ func AccountLogin(ctx *server.Context) {
 
 	token, err := ctx.State.CSRFStore.Upsert(ctx.Context(), user.Id)
 	if err != nil {
-		ctx.State.SessionStore.Delete(ctx.Context(), session.Id)
+		ctx.State.SessionStore.Delete(ctx.Context(), session.UserId, session.Id)
 		ctx.Logger.Error("Failed to create csrf token", "user_id", user.Id, "error", err)
 		InternalServerError(ctx)
 		return
 	}
 
-	cookie := authentication.NewWebsiteSessionCookie(ctx.State.Config, ctx.Request, session.Id, sessionTTL)
+	cookie := authentication.NewWebsiteSessionCookie(ctx.State.Config, ctx.Request, session.Token(), sessionTTL)
 	if !persistCookie {
 		cookie.MaxAge = 0
 		cookie.Expires = time.Time{}

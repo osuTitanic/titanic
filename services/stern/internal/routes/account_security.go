@@ -127,8 +127,22 @@ func changeEmailAddress(ctx *server.Context, newEmail, emailConfirm string) {
 		ctx.Logger.Error("Failed to send reactivation email", "user", ctx.CurrentUser.Id, "error", err)
 	}
 
-	// The account is now deactivated -> the current session should be logged out
-	logoutCurrentSession(ctx)
+	// The account is now deactivated -> revoke all active sessions
+	if err := ctx.State.SessionStore.DeleteAll(ctx.Context(), ctx.CurrentUser.Id); err != nil {
+		ctx.Logger.Warn("Failed to delete website sessions", "user", ctx.CurrentUser.Id, "error", err)
+	}
+	if err := ctx.State.SessionStoreApi.DeleteAll(ctx.Context(), ctx.CurrentUser.Id); err != nil {
+		ctx.Logger.Warn("Failed to delete api sessions", "user", ctx.CurrentUser.Id, "error", err)
+	}
+
+	if err := ctx.DeleteCurrentCSRFToken(); err != nil {
+		ctx.Logger.Warn("Failed to delete csrf token", "user", ctx.CurrentUser.Id, "error", err)
+	}
+	if err := ctx.State.BanchoEvents.Logout(ctx.Context(), ctx.CurrentUser.Id); err != nil {
+		ctx.Logger.Warn("Failed to dispatch bancho logout event", "user", ctx.CurrentUser.Id, "error", err)
+	}
+
+	ctx.ExpireSessionCookie()
 	ctx.Redirect(http.StatusSeeOther, fmt.Sprintf("/account/verification?id=%d", verification.Id))
 }
 
@@ -155,6 +169,10 @@ func changePassword(ctx *server.Context, newPassword, passwordConfirm string) {
 		return
 	}
 	ctx.CurrentUser.Bcrypt = hashedPassword
+
+	// We want to keep our current session when changing the password
+	// while removing all other sessions at the same time
+	rotateCurrentSession(ctx)
 
 	if _, err := ctx.RefreshCSRFToken(); err != nil {
 		ctx.Logger.Warn("Failed to refresh csrf token", "user", ctx.CurrentUser.Id, "error", err)
@@ -213,14 +231,32 @@ func buildSecurityLogins(logins []*schemas.Login) []*templates.SecurityLogin {
 	return entries
 }
 
-func logoutCurrentSession(ctx *server.Context) {
-	if err := ctx.DeleteCurrentSessionCookie(); err != nil {
-		ctx.Logger.Warn("Failed to delete website session", "user", ctx.CurrentUser.Id, "error", err)
+func rotateCurrentSession(ctx *server.Context) {
+	if err := ctx.State.SessionStore.DeleteAll(ctx.Context(), ctx.CurrentUser.Id); err != nil {
+		ctx.Logger.Warn("Failed to delete website sessions", "user", ctx.CurrentUser.Id, "error", err)
 	}
-	if err := ctx.DeleteCurrentCSRFToken(); err != nil {
-		ctx.Logger.Warn("Failed to delete csrf token", "user", ctx.CurrentUser.Id, "error", err)
+	if err := ctx.State.SessionStoreApi.DeleteAll(ctx.Context(), ctx.CurrentUser.Id); err != nil {
+		ctx.Logger.Warn("Failed to delete api sessions", "user", ctx.CurrentUser.Id, "error", err)
 	}
-	ctx.ExpireSessionCookie()
+
+	session, err := ctx.State.SessionStore.Create(
+		ctx.Context(),
+		ctx.CurrentUser.Id,
+		time.Now(), WebsiteSessionTTL,
+	)
+	if err != nil {
+		ctx.Logger.Warn("Failed to create rotated website session", "user", ctx.CurrentUser.Id, "error", err)
+		ctx.CurrentSession = nil
+		ctx.ExpireSessionCookie()
+		return
+	}
+
+	cookie := authentication.NewWebsiteSessionCookie(
+		ctx.State.Config, ctx.Request,
+		session.Token(), WebsiteSessionTTL,
+	)
+	http.SetCookie(ctx.Response, cookie)
+	ctx.CurrentSession = session
 }
 
 func sendReactivateEmail(ctx *server.Context, verification *schemas.Verification) error {

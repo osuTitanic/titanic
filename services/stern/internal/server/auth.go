@@ -95,10 +95,6 @@ func (ctx *Context) ValidateCSRF() (bool, error) {
 }
 
 func (ctx *Context) ExpireSessionCookie() {
-	if ctx == nil || ctx.Response == nil || ctx.State == nil {
-		return
-	}
-
 	http.SetCookie(
 		ctx.Response,
 		authentication.NewExpiredWebsiteSessionCookie(ctx.State.Config, ctx.Request),
@@ -106,22 +102,20 @@ func (ctx *Context) ExpireSessionCookie() {
 }
 
 func (ctx *Context) DeleteCurrentSessionCookie() error {
-	if ctx == nil || ctx.State == nil || ctx.Request == nil {
-		return nil
-	}
-	sessionId := ""
-
 	if ctx.CurrentSession != nil {
-		sessionId = ctx.CurrentSession.Id
-	} else if cookie, err := ctx.Request.Cookie(authentication.WebsiteSessionCookieName); err == nil {
-		sessionId = cookie.Value
+		return ctx.State.SessionStore.Delete(ctx.Context(), ctx.CurrentSession.UserId, ctx.CurrentSession.Id)
 	}
 
-	if sessionId == "" {
+	// Check if we have a cookie still present from the old way of storing tokens
+	cookie, err := ctx.Request.Cookie(authentication.WebsiteSessionCookieName)
+	if err != nil {
 		return nil
 	}
-
-	return ctx.State.SessionStore.Delete(ctx.Context(), sessionId)
+	if cookie.Value == "" {
+		return nil
+	}
+	// TODO: Perhaps we could convert this into a new website session?
+	return ctx.State.SessionStore.DeleteToken(ctx.Context(), cookie.Value)
 }
 
 func (ctx *Context) DeleteCurrentCSRFToken() error {

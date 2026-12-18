@@ -123,7 +123,7 @@ func (data *TestData) CreateWebsiteSessionCookie(user *schemas.User, request *ht
 	if err != nil {
 		data.t.Fatalf("failed to create website session: %v", err)
 	}
-	return authentication.NewWebsiteSessionCookie(data.state.Config, request, session.Id, ttl)
+	return authentication.NewWebsiteSessionCookie(data.state.Config, request, session.Token(), ttl)
 }
 
 func (data *TestData) CreateForum(opts ...FixtureOption[schemas.Forum]) *schemas.Forum {

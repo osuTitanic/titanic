@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -19,6 +21,51 @@ type WebsiteSession struct {
 	ExpiresAt int64  `json:"expires_at"`
 }
 
+func (session *WebsiteSession) Lifetime() time.Duration {
+	expiry := time.Unix(session.ExpiresAt, 0)
+	createdAt := time.Unix(session.CreatedAt, 0)
+	return expiry.Sub(createdAt)
+}
+
+func (session *WebsiteSession) Remaining() time.Duration {
+	expiry := time.Unix(session.ExpiresAt, 0)
+	return max(time.Until(expiry), 0)
+}
+
+func (session *WebsiteSession) Expired() bool {
+	return session.Remaining() <= 0
+}
+
+func (session *WebsiteSession) Token() string {
+	if session.UserId <= 0 {
+		return ""
+	}
+	if session.Id == "" {
+		return ""
+	}
+	return strconv.Itoa(session.UserId) + ":" + session.Id
+}
+
+func ResolveWebsiteSessionToken(token string) (int, string, bool) {
+	rawUserId, sessionId, ok := strings.Cut(token, ":")
+	if !ok {
+		return 0, "", false
+	}
+	if rawUserId == "" || sessionId == "" {
+		return 0, "", false
+	}
+
+	userId, err := strconv.Atoi(rawUserId)
+	if err != nil {
+		return 0, "", false
+	}
+	if userId <= 0 {
+		return 0, "", false
+	}
+
+	return userId, sessionId, true
+}
+
 type WebsiteSessionStore struct {
 	Redis  redis.Cmdable
 	Prefix string
@@ -31,19 +78,22 @@ func NewWebsiteSessionStore(client redis.Cmdable) *WebsiteSessionStore {
 	}
 }
 
-func WebsiteSessionRedisKey(sessionId string) string {
-	return DefaultWebsiteSessionPrefix + sessionId
+func WebsiteSessionRedisKey(userId int) string {
+	return DefaultWebsiteSessionPrefix + strconv.Itoa(userId)
 }
 
-func (store *WebsiteSessionStore) WebsiteSessionRedisKey(sessionId string) string {
+func (store *WebsiteSessionStore) WebsiteSessionRedisKey(userId int) string {
 	prefix := DefaultWebsiteSessionPrefix
 	if store != nil && store.Prefix != "" {
 		prefix = store.Prefix
 	}
-	return prefix + sessionId
+	return prefix + strconv.Itoa(userId)
 }
 
 func NewWebsiteSession(userId int, now time.Time, ttl time.Duration) (*WebsiteSession, error) {
+	if userId <= 0 {
+		return nil, ErrInvalidUserId
+	}
 	if now.IsZero() {
 		now = time.Now()
 	}
@@ -73,11 +123,11 @@ func (store *WebsiteSessionStore) Create(ctx context.Context, userId int, now ti
 }
 
 func (store *WebsiteSessionStore) Upsert(ctx context.Context, session *WebsiteSession, now time.Time) error {
-	if store == nil || store.Redis == nil {
+	if store.Redis == nil {
 		return ErrMissingSessionStore
 	}
-	if session == nil {
-		return ErrMissingClaims
+	if session.UserId <= 0 {
+		return ErrInvalidUserId
 	}
 	if session.Id == "" {
 		return ErrMissingTokenId
@@ -90,24 +140,35 @@ func (store *WebsiteSessionStore) Upsert(ctx context.Context, session *WebsiteSe
 	if ttl <= 0 {
 		return ErrExpiredToken
 	}
+	if ttl < time.Second {
+		ttl = time.Second
+	}
 
 	payload, err := json.Marshal(session)
 	if err != nil {
 		return fmt.Errorf("authentication: marshal website session: %w", err)
 	}
 
-	return store.Redis.Set(ctx, store.WebsiteSessionRedisKey(session.Id), payload, ttl).Err()
+	key := store.WebsiteSessionRedisKey(session.UserId)
+	pipe := store.Redis.TxPipeline()
+	pipe.HSet(ctx, key, session.Id, payload)
+	pipe.HExpire(ctx, key, ttl, session.Id)
+	_, err = pipe.Exec(ctx)
+	return err
 }
 
-func (store *WebsiteSessionStore) Get(ctx context.Context, sessionId string) (*WebsiteSession, error) {
-	if store == nil || store.Redis == nil {
+func (store *WebsiteSessionStore) Get(ctx context.Context, userId int, sessionId string) (*WebsiteSession, error) {
+	if store.Redis == nil {
 		return nil, ErrMissingSessionStore
+	}
+	if userId <= 0 {
+		return nil, ErrInvalidUserId
 	}
 	if sessionId == "" {
 		return nil, ErrMissingTokenId
 	}
 
-	payload, err := store.Redis.Get(ctx, store.WebsiteSessionRedisKey(sessionId)).Bytes()
+	payload, err := store.Redis.HGet(ctx, store.WebsiteSessionRedisKey(userId), sessionId).Bytes()
 	if errors.Is(err, redis.Nil) {
 		return nil, nil
 	}
@@ -119,16 +180,27 @@ func (store *WebsiteSessionStore) Get(ctx context.Context, sessionId string) (*W
 	if err := json.Unmarshal(payload, &session); err != nil {
 		return nil, fmt.Errorf("authentication: decode website session: %w", err)
 	}
+	if session.UserId != userId {
+		return nil, nil
+	}
+	if session.Id != sessionId {
+		return nil, nil
+	}
 
 	return &session, nil
 }
 
-func (store *WebsiteSessionStore) Validate(ctx context.Context, sessionId string, now time.Time) (*WebsiteSession, error) {
+func (store *WebsiteSessionStore) Validate(ctx context.Context, token string, now time.Time) (*WebsiteSession, error) {
 	if now.IsZero() {
 		now = time.Now()
 	}
 
-	session, err := store.Get(ctx, sessionId)
+	userId, sessionId, ok := ResolveWebsiteSessionToken(token)
+	if !ok {
+		return nil, nil
+	}
+
+	session, err := store.Get(ctx, userId, sessionId)
 	if err != nil {
 		return nil, err
 	}
@@ -142,13 +214,33 @@ func (store *WebsiteSessionStore) Validate(ctx context.Context, sessionId string
 	return session, nil
 }
 
-func (store *WebsiteSessionStore) Delete(ctx context.Context, sessionId string) error {
-	if store == nil || store.Redis == nil {
+func (store *WebsiteSessionStore) Delete(ctx context.Context, userId int, sessionId string) error {
+	if store.Redis == nil {
 		return ErrMissingSessionStore
+	}
+	if userId <= 0 {
+		return ErrInvalidUserId
 	}
 	if sessionId == "" {
 		return ErrMissingTokenId
 	}
+	return store.Redis.HDel(ctx, store.WebsiteSessionRedisKey(userId), sessionId).Err()
+}
 
-	return store.Redis.Del(ctx, store.WebsiteSessionRedisKey(sessionId)).Err()
+func (store *WebsiteSessionStore) DeleteToken(ctx context.Context, token string) error {
+	userId, sessionId, ok := ResolveWebsiteSessionToken(token)
+	if !ok {
+		return ErrInvalidToken
+	}
+	return store.Delete(ctx, userId, sessionId)
+}
+
+func (store *WebsiteSessionStore) DeleteAll(ctx context.Context, userId int) error {
+	if store.Redis == nil {
+		return ErrMissingSessionStore
+	}
+	if userId <= 0 {
+		return ErrInvalidUserId
+	}
+	return store.Redis.Del(ctx, store.WebsiteSessionRedisKey(userId)).Err()
 }
