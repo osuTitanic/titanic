@@ -84,4 +84,12 @@ func (dispatcher *EventDispatcher) UserUpdate(ctx context.Context, userId int, m
 	})
 }
 
+func (dispatcher *EventDispatcher) Logout(ctx context.Context, userId int) error {
+	return dispatcher.Dispatch(ctx, "logout", nil, struct {
+		UserId int `json:"user_id"`
+	}{
+		UserId: userId,
+	})
+}
+
 // TODO: Add other bancho events
