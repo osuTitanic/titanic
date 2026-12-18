@@ -92,3 +92,7 @@ func (store *CSRFStore) Validate(ctx context.Context, userId int, token string) 
 
 	return stored != "" && stored == token, nil
 }
+
+func (store *CSRFStore) Delete(ctx context.Context, userId int) error {
+	return store.Redis.Del(ctx, CSRFRedisKey(userId)).Err()
+}
