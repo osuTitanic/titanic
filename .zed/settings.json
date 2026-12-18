@@ -18,7 +18,7 @@
     "lsp": {
         "gopls": {
             "initialization_options": {
-                "buildFlags": ["-tags=integration,native"],
+                "buildFlags": ["-tags=integration,pppp"],
             },
         },
     },

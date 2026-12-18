@@ -7,7 +7,7 @@
             "dockerfile": "./services/deck/Dockerfile",
             "docker_context": ".",
             "image": "ghcr.io/osutitanic/deck",
-            "platforms": ["linux/amd64", "linux/arm64", "linux/arm/v7"],
+            "platforms": ["linux/amd64", "linux/arm64"],
             "push_folders": ["go.mod", "go.sum", ".dockerignore", ".github/services.json", "internal/", "services/deck/"]
         },
         {
@@ -17,7 +17,7 @@
             "dockerfile": "./services/jobs/Dockerfile",
             "docker_context": ".",
             "image": "ghcr.io/osutitanic/jobs",
-            "platforms": ["linux/amd64", "linux/arm64", "linux/arm/v7"],
+            "platforms": ["linux/amd64", "linux/arm64"],
             "push_folders": ["go.mod", "go.sum", ".dockerignore", ".github/services.json", "internal/", "services/jobs/"]
         },
         {
