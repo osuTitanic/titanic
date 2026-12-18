@@ -156,6 +156,13 @@ func changePassword(ctx *server.Context, newPassword, passwordConfirm string) {
 	}
 	ctx.CurrentUser.Bcrypt = hashedPassword
 
+	if _, err := ctx.RefreshCSRFToken(); err != nil {
+		ctx.Logger.Warn("Failed to refresh csrf token", "user", ctx.CurrentUser.Id, "error", err)
+	}
+	if err := ctx.State.BanchoEvents.Logout(ctx.Context(), ctx.CurrentUser.Id); err != nil {
+		ctx.Logger.Warn("Failed to dispatch bancho logout event", "user", ctx.CurrentUser.Id, "error", err)
+	}
+
 	if err := sendPasswordChangedEmail(ctx, ctx.CurrentUser); err != nil {
 		ctx.Logger.Warn("Failed to send password-changed notification", "user", ctx.CurrentUser.Id, "error", err)
 	}

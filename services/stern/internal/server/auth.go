@@ -129,8 +129,5 @@ func (ctx *Context) DeleteCurrentCSRFToken() error {
 		return nil
 	}
 
-	return ctx.State.Redis.Del(
-		ctx.Context(),
-		authentication.CSRFRedisKey(ctx.CurrentUser.Id),
-	).Err()
+	return ctx.State.CSRFStore.Delete(ctx.Context(), ctx.CurrentUser.Id)
 }
