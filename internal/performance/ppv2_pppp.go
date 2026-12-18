@@ -4,6 +4,7 @@ package performance
 
 import (
 	"context"
+	"encoding/gob"
 	"fmt"
 	"io"
 	"math"
@@ -16,6 +17,7 @@ import (
 
 type PPv2ServicePPPP struct {
 	provider resources.BeatmapResourceProvider
+	cache    PPv2CacheLayer
 }
 
 func NewPPv2Service(provider resources.BeatmapResourceProvider) IPPv2Service {
@@ -27,7 +29,7 @@ func (service *PPv2ServicePPPP) Available() bool {
 }
 
 func (service *PPv2ServicePPPP) SetCacheLayer(cache PPv2CacheLayer) {
-	// TODO: Add diff attrs caching
+	service.cache = cache
 }
 
 func (service *PPv2ServicePPPP) CalculatePerformance(score *schemas.Score) (float64, error) {
@@ -63,9 +65,22 @@ func (service *PPv2ServicePPPP) CalculatePerformance(score *schemas.Score) (floa
 	defer mods.Close()
 
 	ruleset := pppp.RulesetID(score.Mode)
-	difficulty, err := (pppp.Difficulty{Mods: mods, Ruleset: &ruleset, Classic: true}).Calculate(beatmap)
+
+	// Attempt to resolve difficulty attributes from cache layer, if we have set one
+	difficulty, err := service.FromCacheOrCompute(PPv2CacheKey{
+		BeatmapId: score.BeatmapId,
+		Mode:      score.Mode,
+		Mods:      adjustedMods,
+	}, func() (pppp.DifficultyAttributes, error) {
+		difficulty := pppp.Difficulty{Mods: mods, Ruleset: &ruleset, Classic: true}
+		attributes, err := difficulty.Calculate(beatmap)
+		if err != nil {
+			return nil, fmt.Errorf("calculate difficulty for beatmap %d: %w", score.BeatmapId, err)
+		}
+		return attributes, nil
+	})
 	if err != nil {
-		return 0, fmt.Errorf("calculate difficulty for beatmap %d: %w", score.BeatmapId, err)
+		return 0, err
 	}
 
 	calculator := newPPPPPerformance(score)
@@ -102,18 +117,31 @@ func (service *PPv2ServicePPPP) CalculateDifficulty(beatmapId int, mode constant
 	defer beatmap.Close()
 
 	adjustedMods := mods.Normalize()
-	ppppMods, err := pppp.NewModsFromLegacy(uint32(adjustedMods), pppp.RulesetID(mode))
-	if err != nil {
-		return nil, fmt.Errorf("create mods for beatmap %d: %w", beatmapId, err)
-	}
-	defer ppppMods.Close()
-
 	ruleset := pppp.RulesetID(mode)
-	difficulty := pppp.Difficulty{Mods: ppppMods, Ruleset: &ruleset, Classic: true}
-	attributes, err := difficulty.Calculate(beatmap)
+
+	// Attempt to resolve difficulty attributes from cache layer, if we have set one
+	attributes, err := service.FromCacheOrCompute(PPv2CacheKey{
+		BeatmapId: beatmapId,
+		Mode:      mode,
+		Mods:      adjustedMods,
+	}, func() (pppp.DifficultyAttributes, error) {
+		ppppMods, err := pppp.NewModsFromLegacy(uint32(adjustedMods), ruleset)
+		if err != nil {
+			return nil, fmt.Errorf("create mods for beatmap %d: %w", beatmapId, err)
+		}
+		defer ppppMods.Close()
+
+		difficulty := pppp.Difficulty{Mods: ppppMods, Ruleset: &ruleset, Classic: true}
+		attributes, err := difficulty.Calculate(beatmap)
+		if err != nil {
+			return nil, fmt.Errorf("calculate difficulty for beatmap %d: %w", beatmapId, err)
+		}
+		return attributes, nil
+	})
 	if err != nil {
-		return nil, fmt.Errorf("calculate difficulty for beatmap %d: %w", beatmapId, err)
+		return nil, err
 	}
+
 	return newPPPPDifficultyAttributes(attributes, beatmap.Mode()), nil
 }
 
@@ -137,6 +165,28 @@ func (service *PPv2ServicePPPP) CalculateDifficultyFromBytes(data []byte, mode c
 		return nil, fmt.Errorf("calculate submitted beatmap difficulty: %w", err)
 	}
 	return newPPPPDifficultyAttributes(attributes, beatmap.Mode()), nil
+}
+
+func (service *PPv2ServicePPPP) FromCacheOrCompute(key PPv2CacheKey, calculator func() (pppp.DifficultyAttributes, error)) (pppp.DifficultyAttributes, error) {
+	if service.cache == nil {
+		// No caching layer added for this service
+		return calculator()
+	}
+
+	if cached, ok := service.cache.FromCache(key); ok {
+		if attributes, ok := cached.(pppp.DifficultyAttributes); ok && attributes != nil {
+			// Difficulty attributes were cached
+			return attributes, nil
+		}
+	}
+
+	attributes, err := calculator()
+	if err != nil {
+		return nil, err
+	}
+
+	service.cache.ToCache(key, attributes)
+	return attributes, nil
 }
 
 func (service *PPv2ServicePPPP) LoadBeatmap(beatmapId int) (*pppp.Beatmap, error) {
@@ -227,4 +277,12 @@ func newPPPPDifficultyAttributes(attributes pppp.DifficultyAttributes, beatmapMo
 
 func ppppInt(value int) int32 {
 	return int32(max(0, min(value, math.MaxInt32)))
+}
+
+func init() {
+	// Register structs in gob for cache layer
+	gob.Register(&pppp.OsuDifficultyAttributes{})
+	gob.Register(&pppp.TaikoDifficultyAttributes{})
+	gob.Register(&pppp.CatchDifficultyAttributes{})
+	gob.Register(&pppp.ManiaDifficultyAttributes{})
 }
