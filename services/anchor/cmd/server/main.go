@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log/slog"
 	"os"
 
@@ -9,6 +10,8 @@ import (
 
 	"github.com/osuTitanic/titanic/internal/logging"
 	"github.com/osuTitanic/titanic/internal/state"
+
+	"golang.org/x/sync/errgroup"
 )
 
 func main() {
@@ -53,10 +56,17 @@ func main() {
 			}
 		},
 	)
-	err = osuTcp.Serve(":13381")
-	// TODO: serve on other ports
 
-	if err != nil {
+	wg := new(errgroup.Group)
+
+	for _, port := range app.Config.BanchoTcpPorts {
+		wg.Go(func() error {
+			bind := fmt.Sprintf(":%d", port)
+			return osuTcp.Serve(bind)
+		})
+	}
+
+	if err := wg.Wait(); err != nil {
 		slog.Error("Failed to start server", "err", err)
 		os.Exit(1)
 	}
