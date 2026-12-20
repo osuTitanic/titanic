@@ -11,7 +11,10 @@ import (
 // TODO: Friends add / remove
 // TODO: Receive updates / presence filter
 // TODO: Stats request
-// TODO: Status update
+
+func handleStatusUpdate(ctx *server.Context, client *OsuClient, _ any) error {
+	return client.io.WriteUserStats(client.adapter, client)
+}
 
 func handlePresenceRequest(ctx *server.Context, client *OsuClient, ids []int32) error {
 	for _, id := range ids {
@@ -28,6 +31,7 @@ func handlePresenceRequestAll(ctx *server.Context, client *OsuClient, _ any) err
 }
 
 func init() {
+	RegisterHandler(chio.OsuRequestStatusUpdate, handleStatusUpdate)
 	RegisterHandler(chio.OsuPresenceRequest, handlePresenceRequest)
 	RegisterHandler(chio.OsuPresenceRequestAll, handlePresenceRequestAll)
 }
