@@ -30,8 +30,18 @@ func handlePresenceRequestAll(ctx *server.Context, client *OsuClient, _ any) err
 	return client.DeliverUserPresence(users...)
 }
 
+func handleStatsRequest(ctx *server.Context, client *OsuClient, ids []int32) error {
+	for _, id := range ids {
+		if player, exists := ctx.Players.ByIdPrimary(id); exists {
+			client.io.WriteUserStats(client.adapter, player)
+		}
+	}
+	return nil
+}
+
 func init() {
 	RegisterHandler(chio.OsuRequestStatusUpdate, handleStatusUpdate)
 	RegisterHandler(chio.OsuPresenceRequest, handlePresenceRequest)
 	RegisterHandler(chio.OsuPresenceRequestAll, handlePresenceRequestAll)
+	RegisterHandler(chio.OsuUserStatsRequest, handleStatsRequest)
 }
