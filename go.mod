@@ -1,6 +1,6 @@
 module github.com/osuTitanic/titanic
 
-go 1.27.4
+go 1.27.1
 
 // TODO: Migrate encoding/json calls to encoding/json/v2 after auditing compatibility
 
@@ -9,7 +9,7 @@ require (
 	github.com/7mochi/pppp/go v0.0.0-20261214193735-db767ee316bb
 	github.com/CloudyKit/jet/v6 v6.3.3
 	github.com/Lekuruu/bbgo v0.0.0-20260921170824-78e5ddece2f6
-	github.com/Lekuruu/chio-go v0.0.0-20261206153820-aac2eaf28afa
+	github.com/Lekuruu/chio-go v0.1.1
 	github.com/Lekuruu/ffmpeg-go v0.0.0-20251103082554-f0200a557735
 	github.com/Lekuruu/gosu v0.0.0-20261019131924-dca450763678
 	github.com/Lekuruu/osz2-go v1.1.3
