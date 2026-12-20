@@ -32,8 +32,9 @@ type OsuClient struct {
 	capabilities.Multiplayer
 	capabilities.MultiplayerObserver
 
-	Info         *ClientInfo
-	LastResponse time.Time
+	Info           *ClientInfo
+	LastResponse   time.Time
+	PresenceFilter PresenceFilter
 
 	adapter io.ReadWriteCloser
 	io      *chio.Client

@@ -1,6 +1,7 @@
 package osu
 
 import (
+	"fmt"
 	"slices"
 
 	"github.com/Lekuruu/chio-go"
@@ -51,10 +52,23 @@ func handleStatsRequest(ctx *server.Context, client *OsuClient, ids []int32) err
 	return nil
 }
 
+func handleReceiveUpdates(ctx *server.Context, client *OsuClient, filter int32) error {
+	client.PresenceFilter = PresenceFilter(filter)
+
+	if !client.PresenceFilter.Valid() {
+		client.PresenceFilter = PresenceFilterAll
+		return fmt.Errorf("invalid presence filter: %d", filter)
+	}
+
+	// TODO: Send out all users matching that presence filter
+	return nil
+}
+
 func init() {
 	RegisterHandler(chio.OsuRequestStatusUpdate, handleStatusRequest)
 	RegisterHandler(chio.OsuSendUserStatus, handleStatusUpdate)
 	RegisterHandler(chio.OsuPresenceRequest, handlePresenceRequest)
 	RegisterHandler(chio.OsuPresenceRequestAll, handlePresenceRequestAll)
 	RegisterHandler(chio.OsuUserStatsRequest, handleStatsRequest)
+	RegisterHandler(chio.OsuReceiveUpdates, handleReceiveUpdates)
 }

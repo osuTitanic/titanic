@@ -10,8 +10,9 @@ import (
 
 func HandleConnection(adapter io.ReadWriteCloser, identifier string, ctx *server.Context) {
 	client := OsuClient{
-		Logger:     slog.Default().With("component", identifier),
-		Identifier: identifier,
+		Logger:         slog.Default().With("component", identifier),
+		Identifier:     identifier,
+		PresenceFilter: PresenceFilterAll,
 	}
 	client.adapter = adapter
 	defer client.Close(ctx)
