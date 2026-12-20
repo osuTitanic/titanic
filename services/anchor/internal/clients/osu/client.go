@@ -48,7 +48,7 @@ func (client *OsuClient) Close(ctx *server.Context) error {
 }
 
 func (client *OsuClient) DistributeStats(ctx *server.Context) {
-	client.io.WriteUserPresence(client.adapter, client)
+	client.io.WriteUserStats(client.adapter, client)
 	// TODO: Force-deliver to spectators. They really need it. Fast.
 	ctx.Players.DeliverStats(client)
 }
