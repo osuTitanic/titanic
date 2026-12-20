@@ -6,6 +6,8 @@ import (
 	"slices"
 
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
+	"github.com/osuTitanic/titanic/services/anchor/internal/clients/capabilities"
+	"github.com/osuTitanic/titanic/services/anchor/internal/models"
 )
 
 type PlayerService struct {
@@ -111,6 +113,12 @@ func (service *PlayerService) PrimaryWith[E any]() iter.Seq[E] {
 				return
 			}
 		}
+	}
+}
+
+func (service *PlayerService) DeliverStats(target models.UserInfo) {
+	for user := range service.With[capabilities.Stats]() {
+		user.DeliverStats(target)
 	}
 }
 

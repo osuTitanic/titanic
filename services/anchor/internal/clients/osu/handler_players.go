@@ -10,7 +10,6 @@ import (
 
 // TODO: Friends add / remove
 // TODO: Receive updates / presence filter
-// TODO: Stats request
 
 func handleStatusRequest(ctx *server.Context, client *OsuClient, _ any) error {
 	return client.io.WriteUserStats(client.adapter, client)
@@ -18,8 +17,8 @@ func handleStatusRequest(ctx *server.Context, client *OsuClient, _ any) error {
 
 func handleStatusUpdate(ctx *server.Context, client *OsuClient, status models.UserStatus) error {
 	client.ApplyStatus(status)
+	client.DistributeStats(ctx)
 
-	// TODO: Broadcast to the clients who need it
 	// TODO: Sync status with redis
 	// TODO: Sync rank with redis
 	// TODO: Cache beatmap / pre-calculate difficulty to make score sub faster

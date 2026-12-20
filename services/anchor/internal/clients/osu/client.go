@@ -46,6 +46,12 @@ func (client *OsuClient) Close(ctx *server.Context) error {
 	return nil
 }
 
+func (client *OsuClient) DistributeStats(ctx *server.Context) {
+	client.io.WriteUserPresence(client.adapter, client)
+	// TODO: Force-deliver to spectators. They really need it. Fast.
+	ctx.Players.DeliverStats(client)
+}
+
 /*
  * Login
  */
@@ -163,8 +169,8 @@ func (client *OsuClient) OnLoginSuccess(ctx *server.Context) {
 	client.io.WriteFriendsList(client.adapter, client.FriendIds())
 	client.io.WriteTitleUpdate(client.adapter, ctx.State.Config.MenuIconImage, ctx.State.Config.MenuIconUrl)
 
-	client.DeliverUserPresence(client)
-	client.DeliverStats(client)
+	client.io.WriteUserPresence(client.adapter, client)
+	client.io.WriteUserStats(client.adapter, client)
 
 	users := slices.Collect(ctx.Players.PrimaryWith[models.UserInfo]())
 	client.DeliverUserPresence(users...)
@@ -214,6 +220,11 @@ func (client *OsuClient) DeliverUserPresence(users ...models.UserInfo) error {
 }
 
 func (client *OsuClient) DeliverStats(users ...models.UserInfo) error {
+	if !client.io.RequiresStatusUpdates {
+		// Client will request stats updates itself when user presses F9
+		return nil
+	}
+
 	for _, user := range users {
 		if err := client.io.WriteUserStats(client.adapter, user); err != nil {
 			return err
