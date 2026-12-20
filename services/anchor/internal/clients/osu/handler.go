@@ -13,6 +13,11 @@ var PacketHandlers = make(map[chio.PacketId]PacketHandler[any])
 
 func RegisterHandler[T any](id chio.PacketId, handler PacketHandler[T]) {
 	PacketHandlers[id] = func(ctx *server.Context, client *OsuClient, data any) error {
+		if data == nil {
+			var arg T
+			return handler(ctx, client, arg)
+		}
+
 		packet, ok := data.(T)
 		if !ok {
 			return fmt.Errorf("packet %v: expected %T, got %T", id, new(T), data)
