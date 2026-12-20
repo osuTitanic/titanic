@@ -12,8 +12,18 @@ import (
 // TODO: Receive updates / presence filter
 // TODO: Stats request
 
-func handleStatusUpdate(ctx *server.Context, client *OsuClient, _ any) error {
+func handleStatusRequest(ctx *server.Context, client *OsuClient, _ any) error {
 	return client.io.WriteUserStats(client.adapter, client)
+}
+
+func handleStatusUpdate(ctx *server.Context, client *OsuClient, status models.UserStatus) error {
+	client.ApplyStatus(status)
+
+	// TODO: Broadcast to the clients who need it
+	// TODO: Sync status with redis
+	// TODO: Sync rank with redis
+	// TODO: Cache beatmap / pre-calculate difficulty to make score sub faster
+	return nil
 }
 
 func handlePresenceRequest(ctx *server.Context, client *OsuClient, ids []int32) error {
@@ -32,6 +42,9 @@ func handlePresenceRequestAll(ctx *server.Context, client *OsuClient, _ any) err
 
 func handleStatsRequest(ctx *server.Context, client *OsuClient, ids []int32) error {
 	for _, id := range ids {
+		if client.Id() == id {
+			continue
+		}
 		if player, exists := ctx.Players.ByIdPrimary(id); exists {
 			client.io.WriteUserStats(client.adapter, player)
 		}
@@ -40,7 +53,8 @@ func handleStatsRequest(ctx *server.Context, client *OsuClient, ids []int32) err
 }
 
 func init() {
-	RegisterHandler(chio.OsuRequestStatusUpdate, handleStatusUpdate)
+	RegisterHandler(chio.OsuRequestStatusUpdate, handleStatusRequest)
+	RegisterHandler(chio.OsuSendUserStatus, handleStatusUpdate)
 	RegisterHandler(chio.OsuPresenceRequest, handlePresenceRequest)
 	RegisterHandler(chio.OsuPresenceRequestAll, handlePresenceRequestAll)
 	RegisterHandler(chio.OsuUserStatsRequest, handleStatsRequest)

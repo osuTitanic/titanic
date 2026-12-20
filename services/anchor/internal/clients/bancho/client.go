@@ -201,6 +201,7 @@ func (client *ClientBase) PP() uint16 {
  */
 
 func (client *ClientBase) ApplyStatus(status models.UserStatus) {
+	// modeChanged := client.Mode() != status.Mode()
 	client.statusAction = status.Action()
 	client.statusText = status.Text()
 	client.statusMods = constants.Mods(status.Mods())
