@@ -123,6 +123,19 @@ func (channel *Channel) Remove(client bancho.Client, kick bool) bool {
 }
 
 func (channel *Channel) SendMessage(sender bancho.Client, content string) {
+	/* TODO
+	 * - Validate the message
+	 * 	- Check if sender is in channel
+	 *  - Check if sender has write permissions
+	 *  - Check if sender is silenced
+	 *  - Check sender message ratelimits
+	 * - Check for !<command> prefix & redirect message to BanchoBot
+	 * - Truncate message
+	 * - Apply chat filters & silence user if necessary
+	 * - Save message in database
+	 * - Broadcast message to webhook
+	 */
+
 	channel.logger.Info(
 		"Message sent",
 		"sender", sender.Name(),
