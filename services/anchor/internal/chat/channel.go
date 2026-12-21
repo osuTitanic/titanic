@@ -123,6 +123,12 @@ func (channel *Channel) Remove(client bancho.Client, kick bool) bool {
 }
 
 func (channel *Channel) SendMessage(sender bancho.Client, content string) {
+	channel.logger.Info(
+		"Message sent",
+		"sender", sender.Name(),
+		"content", content,
+	)
+
 	msg := &Message{
 		sender:  sender,
 		content: content,
