@@ -123,7 +123,8 @@ func (channel *Channel) Remove(client bancho.Client, kick bool) bool {
 }
 
 func (channel *Channel) SendMessage(sender bancho.Client, content string) {
-	/* TODO
+	/*
+	 * TODO:
 	 * - Validate the message
 	 * 	- Check if sender is in channel
 	 *  - Check if sender has write permissions

@@ -62,11 +62,16 @@ func handleSendMessage(ctx *server.Context, client *OsuClient, message models.Me
 	return nil
 }
 
-// TODO: Private messages
+func handleSendMessagePrivate(ctx *server.Context, client *OsuClient, message models.Message) error {
+	ctx.Chat.HandlePrivateMessage(client, message, ctx.Players)
+	return nil
+}
+
 // TODO: Away message
 
 func init() {
 	RegisterHandler(chio.OsuChannelJoin, handleChannelJoin)
 	RegisterHandler(chio.OsuChannelLeave, handleChannelLeave)
 	RegisterHandler(chio.OsuSendIrcMessage, handleSendMessage)
+	RegisterHandler(chio.OsuSendIrcMessagePrivate, handleSendMessagePrivate)
 }

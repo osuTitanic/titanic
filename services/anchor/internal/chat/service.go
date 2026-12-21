@@ -7,7 +7,9 @@ import (
 
 	"github.com/osuTitanic/titanic/internal/schemas"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
+	"github.com/osuTitanic/titanic/services/anchor/internal/clients/capabilities"
 	"github.com/osuTitanic/titanic/services/anchor/internal/models"
+	"github.com/osuTitanic/titanic/services/anchor/internal/players"
 )
 
 type ChatService struct {
@@ -68,4 +70,33 @@ func (service *ChatService) RemoveClient(client bancho.Client) {
 	}
 }
 
-// TODO: Private message handler ?
+func (service *ChatService) HandlePrivateMessage(sender bancho.Client, message models.Message, ps *players.PlayerService) {
+	/*
+	 * TODO:
+	 * - Check if target is "peppy" (anti-cheat message)
+	 * - Check if target has blocked sender and vice versa
+	 * - Check if either user is silenced
+	 * - Check friend-only DMs
+	 * - Check message ratelimits
+	 * - Check !<command> prefix & redirect message to BanchoBot
+	 * - Apply message filters & silence if applicable
+	 * - Truncate message
+	 * - Store message in database
+	 * - Enqueue away message, if applicable
+	 */
+
+	service.logger.Info(
+		"Private message",
+		"from", sender.Name(),
+		"to", message.Target(),
+		"content", message.Content(),
+	)
+
+	for recipient := range ps.ByName(message.Target()) {
+		cap, ok := bancho.ClientWith[capabilities.Chat](recipient)
+		if !ok {
+			continue
+		}
+		cap.DeliverMessage(message)
+	}
+}
