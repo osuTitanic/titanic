@@ -30,7 +30,7 @@
     <br>
     <br>
     <h2 style="font-size: 140%">
-        <span>Please wait <span id="seconds">{{ .RetryAfter }}</span> seconds.</span>
+        <span>Please wait <span id="seconds">{{ .RetryAfter }}</span> second{{ if .RetryAfter != 1 }}s{{ end }}.</span>
     </h2>
 
     {* TODO: In case that a set was available in a beatmap pack: *}
