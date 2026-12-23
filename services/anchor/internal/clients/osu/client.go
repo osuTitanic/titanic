@@ -49,7 +49,7 @@ type OsuClient struct {
 func (client *OsuClient) DistributeStats(ctx *server.Context) {
 	client.io.WriteUserStats(client.adapter, client)
 	// TODO: Force-deliver to spectators. They really need it. Fast.
-	ctx.Players.DeliverStats(client)
+	ctx.Players.BroadcastStats(client)
 }
 
 func (client *OsuClient) Close(reason string) error {

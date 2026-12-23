@@ -32,7 +32,9 @@ func (service *PlayerService) Add(client bancho.Client) bool {
 	// Update the primary session of the user
 	service.updatePrimary(client)
 
-	// TODO: let all users know that a player has joined
+	// Let all users know that a client has joined
+	service.broadcastPresence(client)
+
 	return true
 }
 
@@ -46,7 +48,9 @@ func (service *PlayerService) Remove(session bancho.SessionId) bool {
 	if !service.sessions.Remove(session) {
 		return false
 	}
-	// TODO: let all users know that this user quit (or remains in irc)
+
+	// Let all users know that this user quit (or remains in irc)
+	service.broadcastQuit(removed)
 
 	// Remove the primary session, if that one has just quit
 	if service.primaries[userId] != session {
@@ -116,9 +120,34 @@ func (service *PlayerService) PrimaryWith[E any]() iter.Seq[E] {
 	}
 }
 
-func (service *PlayerService) DeliverStats(target models.UserInfo) {
+/* Broadcasts */
+
+func (service *PlayerService) BroadcastStats(target models.UserInfo) {
 	for user := range service.With[capabilities.Stats]() {
 		user.DeliverStats(target)
+	}
+}
+
+func (service *PlayerService) broadcastPresence(target models.UserInfo) {
+	for user := range service.With[capabilities.Presence]() {
+		user.DeliverUserPresence(target)
+	}
+}
+
+func (service *PlayerService) broadcastQuit(target models.UserInfo) {
+	_, primaryExists := service.ByIdPrimary(target.Id())
+	if primaryExists {
+		// User still remains online
+		return
+	}
+
+	// TODO: Check if another non-primary session remains in service
+	// 		 If that is the case, we want to make the user remain as "IRC"
+	//
+	// _, exists := service.ById(...)
+
+	for user := range service.With[capabilities.Presence]() {
+		user.DeliverUserOffline(target)
 	}
 }
 
