@@ -355,3 +355,7 @@ func (client *OsuClient) DeliverChannelList(channels ...models.Channel) (err err
 	}
 	return client.io.WriteChannelInfoComplete(client.adapter)
 }
+
+func (client *OsuClient) DeliverChannelUpdate(channel models.Channel) error {
+	return client.io.WriteChannelAvailable(client.adapter, channel)
+}
