@@ -7,8 +7,8 @@ import (
 	"strings"
 
 	"github.com/osuTitanic/titanic/internal/constants"
+	"github.com/osuTitanic/titanic/internal/scheduler"
 	"github.com/osuTitanic/titanic/internal/state"
-	"github.com/osuTitanic/titanic/services/jobs/internal/scheduler"
 	"github.com/osuTitanic/titanic/services/jobs/internal/tasks"
 )
 

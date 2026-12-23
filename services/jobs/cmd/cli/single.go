@@ -3,8 +3,8 @@ package main
 import (
 	"fmt"
 
+	"github.com/osuTitanic/titanic/internal/scheduler"
 	"github.com/osuTitanic/titanic/internal/state"
-	"github.com/osuTitanic/titanic/services/jobs/internal/scheduler"
 )
 
 func RunSingleTask(app *state.State, name string, interval int, intervalAt string, args []string) error {
