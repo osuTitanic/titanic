@@ -103,10 +103,20 @@ func PostTooLong(ctx *server.Context) {
 	RenderErrorPage(ctx, http.StatusBadRequest, "post_too_long")
 }
 
-func TooManyDownloads(ctx *server.Context) {
-	RenderErrorPage(ctx, http.StatusTooManyRequests, "too_many_downloads")
-}
-
 func DownloadNotAvailable(ctx *server.Context) {
 	RenderErrorPage(ctx, http.StatusUnavailableForLegalReasons, "download_not_available")
+}
+
+func TooManyDownloads(ctx *server.Context, retryAfter int64) {
+	ctx.RenderTemplate(
+		http.StatusTooManyRequests,
+		"errors/custom/too_many_downloads",
+		struct {
+			templates.DefaultView
+			RetryAfter int64
+		}{
+			DefaultView: buildDefaultView(ctx),
+			RetryAfter:  retryAfter,
+		},
+	)
 }
