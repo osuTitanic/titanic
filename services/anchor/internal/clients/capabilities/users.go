@@ -1,8 +1,6 @@
 package capabilities
 
 import (
-	"time"
-
 	"github.com/osuTitanic/titanic/services/anchor/internal/models"
 )
 
@@ -17,11 +15,4 @@ type Stats interface {
 
 type Friends interface {
 	DeliverFriends(...models.UserInfo) error
-}
-
-type Notifications interface {
-	DeliverAnnouncement(string) error
-	DeliverRestartNotice(time.Duration) error
-	DeliverInfringementDuration(time.Duration) error
-	DeliverError(int32, string) error
 }

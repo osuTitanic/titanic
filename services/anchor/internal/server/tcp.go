@@ -54,7 +54,7 @@ func (s *TcpServer[C]) Serve(bind string) error {
 		//		 No idea if that is more efficient. Would have to benchmark.
 		go func() {
 			defer conn.Close()
-			s.handler(conn, conn.RemoteAddr().String(), s.contextFactory())
+			s.handler(conn, ProtocolTypeTcp, conn.RemoteAddr().String(), s.contextFactory())
 		}()
 	}
 }

@@ -8,11 +8,12 @@ import (
 	"github.com/osuTitanic/titanic/services/anchor/internal/server"
 )
 
-func HandleConnection(adapter io.ReadWriteCloser, identifier string, ctx *server.Context) {
+func HandleConnection(adapter io.ReadWriteCloser, protocol server.ProtocolType, identifier string, ctx *server.Context) {
 	client := OsuClient{
 		Logger:         slog.Default().With("component", identifier),
 		Identifier:     identifier,
 		PresenceFilter: PresenceFilterAll,
+		Protocol:       protocol,
 	}
 	client.adapter = adapter
 	defer client.Close(ctx)

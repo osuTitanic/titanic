@@ -18,4 +18,4 @@ type Server[C any] interface {
 // ConnectionHandler is a function that handles the lifespan of a connection.
 // The identifier is usually the remote IP address of the client, but generally
 // defines a unique identifier for the connection.
-type ConnectionHandler[C any] func(adapter io.ReadWriteCloser, identifier string, ctx C)
+type ConnectionHandler[C any] func(adapter io.ReadWriteCloser, protocol ProtocolType, identifier string, ctx C)

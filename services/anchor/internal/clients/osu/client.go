@@ -33,6 +33,7 @@ type OsuClient struct {
 	capabilities.MultiplayerObserver
 
 	Info           *ClientInfo
+	Protocol       server.ProtocolType
 	LastResponse   time.Time
 	PresenceFilter PresenceFilter
 
@@ -271,6 +272,29 @@ func (client *OsuClient) DeliverError(code int32, messages ...string) (err error
 		err = errors.Join(err, client.io.WriteLoginReply(client.adapter, code))
 	}
 	return err
+}
+
+/*
+ * Capabilities / Ping
+ */
+
+func (client *OsuClient) DeliverPing() error {
+	if client.Protocol == server.ProtocolTypeHttp {
+		// ping packet is not useful for http clients
+		// it only makes the client spam more requests to the server
+		return nil
+	}
+	return client.io.WritePing(client.adapter)
+}
+
+func (client *OsuClient) RequiresPing() bool {
+	const pingInterval = time.Second * 12
+	return time.Since(client.LastResponse) > pingInterval
+}
+
+func (client *OsuClient) HasTimedOut() bool {
+	const clientTimeout = time.Second * 120
+	return time.Since(client.LastResponse) > clientTimeout
 }
 
 /*
