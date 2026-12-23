@@ -33,17 +33,17 @@ func BeatmapDownload(ctx *server.Context) {
 	setIdString := strings.TrimSuffix(filename, "n")
 	setId, err := strconv.Atoi(setIdString)
 	if err != nil {
-		ctx.Response.WriteHeader(404)
+		BeatmapNotFound(ctx)
 		return
 	}
 
 	beatmapset, err := ctx.State.Beatmapsets.ById(setId)
 	if err != nil || beatmapset == nil {
-		ctx.Response.WriteHeader(404)
+		BeatmapNotFound(ctx)
 		return
 	}
 	if !beatmapset.Available {
-		ctx.Response.WriteHeader(451)
+		RenderErrorPage(ctx, http.StatusUnavailableForLegalReasons, "download_not_available")
 		return
 	}
 
@@ -52,7 +52,7 @@ func BeatmapDownload(ctx *server.Context) {
 
 	oszStream, oszSize, err := ctx.State.Resources.Osz(ctx.Context(), setId, noVideo)
 	if err != nil {
-		ctx.Response.WriteHeader(404)
+		BeatmapNotFound(ctx)
 		return
 	}
 	defer oszStream.Close()
@@ -83,7 +83,7 @@ func allowBeatmapDownload(ctx *server.Context) bool {
 	if err != nil {
 		ctx.Logger.Error("Failed to resolve ratelimit configuration", "error", err)
 		ctx.Response.Header().Set("Cache-Control", "no-store")
-		http.Error(ctx.Response, "Service Unavailable", http.StatusServiceUnavailable)
+		InternalServerError(ctx)
 		return false
 	}
 
@@ -97,14 +97,14 @@ func allowBeatmapDownload(ctx *server.Context) bool {
 	if err != nil {
 		ctx.Logger.Error("Failed to rate limit beatmap download", "error", err)
 		ctx.Response.Header().Set("Cache-Control", "no-store")
-		http.Error(ctx.Response, "Service Unavailable", http.StatusServiceUnavailable)
+		InternalServerError(ctx)
 		return false
 	}
 	if !allowed {
 		retryAfterSeconds := int64(math.Ceil(retryAfter.Seconds()))
 		ctx.Response.Header().Set("Cache-Control", "no-store")
 		ctx.Response.Header().Set("Retry-After", strconv.FormatInt(retryAfterSeconds, 10))
-		http.Error(ctx.Response, "slow down, play more", http.StatusTooManyRequests)
+		RenderErrorPage(ctx, http.StatusTooManyRequests, "too_many_downloads")
 	}
 	return allowed
 }
