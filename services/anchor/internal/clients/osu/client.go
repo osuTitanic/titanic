@@ -34,8 +34,10 @@ type OsuClient struct {
 
 	Info           *ClientInfo
 	Protocol       server.ProtocolType
-	LastResponse   time.Time
 	PresenceFilter PresenceFilter
+
+	LastResponse time.Time
+	LastPong     time.Time
 
 	scheduledClose bool
 	loggedIn       bool
