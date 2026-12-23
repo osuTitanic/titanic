@@ -16,7 +16,7 @@ import (
 	"github.com/osuTitanic/titanic/services/stern/internal/server"
 )
 
-var limitUnauthenticated = ratelimiting.Limit{Burst: 5, RefillInterval: 30 * time.Second, RefillRate: 1}
+var limitUnauthenticated = ratelimiting.Limit{Burst: 5, RefillInterval: 15 * time.Second, RefillRate: 1}
 var limitAuthenticated = ratelimiting.Limit{Burst: 12, RefillInterval: 2 * time.Second, RefillRate: 1}
 
 func BeatmapDownload(ctx *server.Context) {
