@@ -5,6 +5,7 @@ import (
 
 	"github.com/osuTitanic/titanic/internal/constants"
 	"github.com/osuTitanic/titanic/internal/schemas"
+	"github.com/osuTitanic/titanic/internal/state"
 	"github.com/osuTitanic/titanic/services/anchor/internal/models"
 )
 
@@ -52,6 +53,21 @@ type ClientBase struct {
 	statusMode            constants.Mode
 	statusBeatmapChecksum string
 	statusBeatmapId       int32
+}
+
+func (client *ClientBase) Reload(app *state.State) error {
+	user, err := app.Users.ById(
+		int(client.Id()),
+		"Stats",
+		"Groups",
+		"Groups.Group",
+		"Relationships",
+	)
+	if err != nil {
+		return err
+	}
+	client.ApplyUser(user, client.CurrentStats().Mode)
+	return nil
 }
 
 func (client *ClientBase) ApplyUser(user *schemas.User, mode constants.Mode) {

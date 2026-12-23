@@ -5,6 +5,8 @@ import (
 	"slices"
 
 	"github.com/Lekuruu/chio-go"
+	"github.com/osuTitanic/titanic/internal/constants"
+	"github.com/osuTitanic/titanic/internal/schemas"
 	"github.com/osuTitanic/titanic/services/anchor/internal/models"
 	"github.com/osuTitanic/titanic/services/anchor/internal/server"
 )
@@ -63,6 +65,68 @@ func handleReceiveUpdates(ctx *server.Context, client *OsuClient, filter int32) 
 	return nil
 }
 
+func handleFriendAdd(ctx *server.Context, client *OsuClient, targetId int32) error {
+	if client.Id() == targetId {
+		return nil
+	}
+	if slices.Contains(client.FriendIds(), targetId) {
+		return nil
+	}
+
+	online := ctx.Players.ByIdExists(targetId)
+	if !online {
+		client.Logger.Warn("Failed to add friend", "target", targetId, "error", "user is not online")
+		return nil
+	}
+
+	err := ctx.State.Relationships.Create(&schemas.Relationship{
+		UserId:   int(client.Id()),
+		TargetId: int(targetId),
+		Status:   constants.RelationshipStatusFriend,
+	})
+	if err != nil {
+		client.Logger.Error("Failed to add friend", "target", targetId, "error", err)
+	}
+
+	client.Logger.Info("Added friend", "target", targetId)
+	// TODO: Broadcast activity
+
+	client.Reload(ctx.State)
+	client.io.WriteFriendsList(client.adapter, client.FriendIds())
+	return nil
+}
+
+func handleFriendRemove(ctx *server.Context, client *OsuClient, targetId int32) error {
+	if client.Id() == targetId {
+		return nil
+	}
+	if !slices.Contains(client.FriendIds(), targetId) {
+		return nil
+	}
+
+	online := ctx.Players.ByIdExists(targetId)
+	if !online {
+		client.Logger.Warn("Failed to remove friend", "target", targetId, "error", "user is not online")
+		return nil
+	}
+
+	err := ctx.State.Relationships.Delete(&schemas.Relationship{
+		UserId:   int(client.Id()),
+		TargetId: int(targetId),
+		Status:   constants.RelationshipStatusFriend,
+	})
+	if err != nil {
+		client.Logger.Error("Failed to remove friend", "target", targetId, "error", err)
+	}
+
+	client.Logger.Info("Removed friend", "target", targetId)
+	// TODO: Broadcast activity
+
+	client.Reload(ctx.State)
+	client.io.WriteFriendsList(client.adapter, client.FriendIds())
+	return nil
+}
+
 func init() {
 	RegisterHandler(chio.OsuRequestStatusUpdate, handleStatusRequest)
 	RegisterHandler(chio.OsuSendUserStatus, handleStatusUpdate)
@@ -70,4 +134,6 @@ func init() {
 	RegisterHandler(chio.OsuPresenceRequestAll, handlePresenceRequestAll)
 	RegisterHandler(chio.OsuUserStatsRequest, handleStatsRequest)
 	RegisterHandler(chio.OsuReceiveUpdates, handleReceiveUpdates)
+	RegisterHandler(chio.OsuFriendsAdd, handleFriendAdd)
+	RegisterHandler(chio.OsuFriendsRemove, handleFriendRemove)
 }

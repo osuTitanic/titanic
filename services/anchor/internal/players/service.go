@@ -81,8 +81,16 @@ func (service *PlayerService) ByIdPrimary(id int32) (bancho.Client, bool) {
 	return service.BySession(client)
 }
 
+func (service *PlayerService) ByIdExists(id int32) bool {
+	return service.sessions.ByIdExists(id)
+}
+
 func (service *PlayerService) ByName(name string) iter.Seq[bancho.Client] {
 	return service.sessions.ByName(name)
+}
+
+func (service *PlayerService) ByNameExists(name string) bool {
+	return service.sessions.ByNameExists(name)
 }
 
 func (service *PlayerService) All() iter.Seq[bancho.Client] {

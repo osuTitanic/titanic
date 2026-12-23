@@ -99,6 +99,11 @@ func (collection *SessionCollection[T]) ById(id int32) iter.Seq[T] {
 	}
 }
 
+func (collection *SessionCollection[T]) ByIdExists(id int32) bool {
+	_, ok := collection.byUserId[id]
+	return ok
+}
+
 func (collection *SessionCollection[T]) ByName(name string) iter.Seq[T] {
 	return func(yield func(T) bool) {
 		userId, exists := collection.byName[name]
@@ -108,6 +113,11 @@ func (collection *SessionCollection[T]) ByName(name string) iter.Seq[T] {
 
 		collection.ById(userId)(yield)
 	}
+}
+
+func (collection *SessionCollection[T]) ByNameExists(name string) bool {
+	_, ok := collection.byName[name]
+	return ok
 }
 
 func (collection *SessionCollection[T]) Iter() iter.Seq[T] {
