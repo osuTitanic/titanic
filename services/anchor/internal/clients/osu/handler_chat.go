@@ -22,7 +22,6 @@ func handleChannelJoin(ctx *server.Context, client *OsuClient, channelName strin
 	}
 
 	// TODO: Resolve #multiplayer & #spectator channels a bit differently
-	// TODO: Move client feedback to channel.Add(...)
 
 	channel := ctx.Chat.GetChannel(channelName)
 	if channel == nil {
