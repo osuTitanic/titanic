@@ -2,8 +2,10 @@ package osu
 
 import (
 	"bufio"
+	"errors"
 	"io"
 	"log/slog"
+	"net"
 
 	"github.com/osuTitanic/titanic/services/anchor/internal/server"
 )
@@ -16,7 +18,7 @@ func HandleConnection(adapter io.ReadWriteCloser, protocol server.ProtocolType, 
 		Protocol:       protocol,
 	}
 	client.adapter = adapter
-	defer client.Close(ctx)
+	defer client.close(ctx)
 
 	scanner := bufio.NewScanner(adapter)
 
@@ -50,6 +52,13 @@ func HandleConnection(adapter io.ReadWriteCloser, protocol server.ProtocolType, 
 
 	for {
 		packet, err := client.io.ReadPacket(adapter)
+		isDisconnect := errors.Is(err, io.EOF) || errors.Is(err, net.ErrClosed)
+
+		if isDisconnect {
+			// Client disconnected
+			// client.close(...) defer from above will handle the cleanup
+			return
+		}
 		if err != nil {
 			client.Logger.Error("Failed to read packet", "err", err)
 			return

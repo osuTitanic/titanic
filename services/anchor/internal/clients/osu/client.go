@@ -37,21 +37,38 @@ type OsuClient struct {
 	LastResponse   time.Time
 	PresenceFilter PresenceFilter
 
+	scheduledClose bool
+	loggedIn       bool
+
 	adapter io.ReadWriteCloser
 	io      *chio.Client
-}
-
-func (client *OsuClient) Close(ctx *server.Context) error {
-	session := client.Session()
-	ctx.Players.Remove(session)
-	ctx.Chat.RemoveClient(client)
-	return nil
 }
 
 func (client *OsuClient) DistributeStats(ctx *server.Context) {
 	client.io.WriteUserStats(client.adapter, client)
 	// TODO: Force-deliver to spectators. They really need it. Fast.
 	ctx.Players.DeliverStats(client)
+}
+
+func (client *OsuClient) Close(reason string) error {
+	client.Logger.Info("Connection closed", "reason", reason)
+	client.scheduledClose = true
+	return client.adapter.Close() // <- this will trigger an io.EOF & handler function will call close(...) for cleanup
+}
+
+func (client *OsuClient) close(ctx *server.Context) error {
+	if !client.loggedIn {
+		return nil
+	}
+	if !client.scheduledClose {
+		client.Logger.Warn("Connection closed unexpectedly")
+	}
+
+	session := client.Session()
+	ctx.Players.Remove(session)
+	ctx.Chat.RemoveClient(client)
+	client.loggedIn = false
+	return nil
 }
 
 /*
@@ -160,6 +177,7 @@ func (client *OsuClient) OnLoginReceived(
 	// TODO: Activity submission
 	// TODO: Store login attempt in db
 
+	client.loggedIn = true
 	client.OnLoginSuccess(ctx)
 	return true
 }

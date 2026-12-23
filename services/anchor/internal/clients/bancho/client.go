@@ -12,6 +12,7 @@ type Client interface {
 	Id() int32
 	Name() string
 	Session() SessionId
+	Close(reason string) error
 
 	models.UserPresence
 	models.UserStatus
@@ -65,6 +66,12 @@ func (client *ClientBase) ApplyUser(user *schemas.User, mode constants.Mode) {
 		return
 	}
 	client.stats = [4]*schemas.Stats(user.Stats)
+}
+
+func (client *ClientBase) Close(reason string) error {
+	// this is just a stub. actual closure should be overwritten by implementations.
+	client.Logger.Debug("Connection closed", "reason", reason)
+	return nil
 }
 
 /*
