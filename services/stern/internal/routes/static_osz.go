@@ -43,7 +43,7 @@ func BeatmapDownload(ctx *server.Context) {
 		return
 	}
 	if !beatmapset.Available {
-		RenderErrorPage(ctx, http.StatusUnavailableForLegalReasons, "download_not_available")
+		DownloadNotAvailable(ctx)
 		return
 	}
 
@@ -104,7 +104,7 @@ func allowBeatmapDownload(ctx *server.Context) bool {
 		retryAfterSeconds := int64(math.Ceil(retryAfter.Seconds()))
 		ctx.Response.Header().Set("Cache-Control", "no-store")
 		ctx.Response.Header().Set("Retry-After", strconv.FormatInt(retryAfterSeconds, 10))
-		RenderErrorPage(ctx, http.StatusTooManyRequests, "too_many_downloads")
+		TooManyDownloads(ctx)
 	}
 	return allowed
 }
