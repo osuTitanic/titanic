@@ -16,7 +16,7 @@
 
 {{ block body() }}
 <img src="{{ cachedUrl("/images/art/sorry.png") }}" alt="Error Image" style="float: left; height: 440px">
-<div style="padding-top: 110px">
+<div style="padding-top: 100px">
     <h1>
         You are downloading too many maps at once. <i>Lay off for a bit</i>.
     </h1>
@@ -27,26 +27,37 @@
     Where possible, please download using <a href='/beatmapsets/packs'>beatmap packs</a>!
     They are much faster to download (and help greatly with bandwidth costs)!
 
+    {* For regular downloads: *}
+    {*
+    <h2><span>Please wait <span id="seconds">{{ .TimeUntilDownload }}</span> seconds.</span></h2>
+    *}
+
     {* In case that a set was available in a beatmap pack: *}
     {*
     <h3>Your requested beatmap can be found in <a href="{{ .PackUrl }}">{{ .PackName }}</a>!</b></h3>
     <div>...or you can wait <span id="seconds">{{ .TimeUntilDownload }}</span> seconds.</div><br/>
     *}
 
-    {* Regular Download: *}
-    {*
-    <h2><span>Please wait <span id="seconds">{{ .TimeUntilDownload }}</span> seconds.</span></h2>
-    *}
+    {* TODO: Perhaps we can use the Retry-After header here *}
 
+    {{ if !.CurrentUser }}
+    <br/>
+    <br/>
+
+    Note that <a href="/account/register">registered users</a> have an increased download allowance.
+
+    {* Original Message: *}
     {*
     Note that <a href='http://osu.ppy.sh/p/support'>osu! supporters</a> have an increased download allowance as a token of appreciation
     (since they are the people that help pay the server and maintenance costs :).
     *}
+    {{ end }}
 
-    {*
-    <div style="font-size: 150%;">
-        <a href="../">&laquo; Back</a>
+    <br/>
+    <br/>
+
+    <div style="font-size: 150%; text-align: center;">
+        <a href="{{ .Referer }}">&laquo; Back</a>
     </div>
-    *}
 </div>
 {{ end }}
