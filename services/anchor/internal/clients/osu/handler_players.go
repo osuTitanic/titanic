@@ -10,7 +10,6 @@ import (
 )
 
 // TODO: Friends add / remove
-// TODO: Receive updates / presence filter
 
 func handleStatusRequest(ctx *server.Context, client *OsuClient, _ any) error {
 	return client.io.WriteUserStats(client.adapter, client)

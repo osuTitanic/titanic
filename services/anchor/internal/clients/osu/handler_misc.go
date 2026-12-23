@@ -7,7 +7,6 @@ import (
 	"github.com/osuTitanic/titanic/services/anchor/internal/server"
 )
 
-// TODO: Error report
 // TODO: Change friend-only DMs
 // TODO: Beatmap info
 
@@ -25,7 +24,13 @@ func handleExit(_ *server.Context, client *OsuClient, updating bool) error {
 	return nil
 }
 
+func handleErrorReport(_ *server.Context, client *OsuClient, report string) error {
+	client.Logger.Warn("Error report", "report", report)
+	return nil
+}
+
 func init() {
 	RegisterHandler(chio.OsuPong, handlePong)
 	RegisterHandler(chio.OsuExit, handleExit)
+	RegisterHandler(chio.OsuErrorReport, handleErrorReport)
 }
