@@ -1,0 +1,33 @@
+{{ extends "/layout.jet" }}
+
+{{ block head() }}
+<title>Download Unavailable - Titanic!</title>
+<link rel="stylesheet" href="{{ cachedUrl("/css/main.css") }}">
+<style>
+    .page h1 {
+        color: #e15fac;
+        font-size: 170%;
+        margin-bottom: 15px;
+        font-weight: normal;
+        text-align: center;
+    }
+</style>
+{{ end }}
+
+{{ block body() }}
+<img src="{{ cachedUrl("/images/art/sorry.png") }}" alt="Error Image" style="float: left; height: 440px">
+<div style="padding-top: 125px">
+    <h1>
+        This download is no longer available
+    </h1>
+    <br/>
+    <span>
+        The download might have been removed at the request of the creator or a third-party rights holder.
+    </span>
+    <br/>
+    <br/>
+    <div style="font-size: 150%; text-align: center;">
+        <a href="{{ .Referer }}">&laquo; Back</a>
+    </div>
+</div>
+{{ end }}
