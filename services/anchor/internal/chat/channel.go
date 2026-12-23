@@ -78,7 +78,6 @@ func (channel *Channel) CanRead(client models.UserPresence) bool {
 }
 
 func (channel *Channel) CanWrite(client models.UserPresence) bool {
-	// TODO: test if this actually works lol
 	if channel.moderated {
 		return client.Permissions()&chio.PermissionsFriend != 0 || client.Permissions()&chio.PermissionsPeppy != 0
 	}
@@ -87,6 +86,23 @@ func (channel *Channel) CanWrite(client models.UserPresence) bool {
 
 func (channel *Channel) Add(client bancho.Client) bool {
 	success := channel.sessions.Add(client)
+
+	if cap, canReceive := bancho.ClientWith[capabilities.Channels](client); canReceive {
+		if !success {
+			cap.DeliverChannelRevoked(channel.Name())
+		} else {
+			cap.DeliverChannelJoined(channel)
+		}
+	}
+
+	// TODO: For irc clients, we need to deliver the names of each user.
+	// 		 Too lazy to add that right now, but here is how it would look kinda.
+	/*
+		if cap, canReceive := bancho.ClientWith[capabilities.ChannelMembers](client); canReceive {
+			// cap.DeliverChannelMembers(channel, channel.sessions...)
+		}
+	*/
+
 	if success {
 		channel.logger.Info(
 			"User joined",
@@ -94,21 +110,10 @@ func (channel *Channel) Add(client bancho.Client) bool {
 			"name", client.Name(),
 			"session", client.Session(),
 		)
-		// TODO: channel join feedback to all channel users
+		channel.broadcastJoin(client)
+		channel.broadcastChannelUpdate()
 	}
-
-	cap, canReceive := bancho.ClientWith[capabilities.Channels](client)
-	if !canReceive {
-		return success
-	}
-
-	if !success {
-		cap.DeliverChannelRevoked(channel.Name())
-		return false
-	} else {
-		cap.DeliverChannelJoined(channel)
-		return true
-	}
+	return success
 }
 
 func (channel *Channel) Remove(client bancho.Client, kick bool) bool {
@@ -118,7 +123,8 @@ func (channel *Channel) Remove(client bancho.Client, kick bool) bool {
 		cap.DeliverChannelRevoked(channel.Name())
 	}
 
-	// TODO: channel leave feedback to all channel users
+	channel.broadcastPart(client)
+	channel.broadcastChannelUpdate()
 	return channel.sessions.Remove(client.Session())
 }
 
@@ -151,4 +157,24 @@ func (channel *Channel) SendMessage(sender bancho.Client, content string) {
 	for session := range channel.sessions.With[capabilities.Chat](sender.Session()) {
 		session.DeliverMessage(msg)
 	}
+}
+
+func (channel *Channel) broadcastJoin(target bancho.Client) {
+	for user := range channel.sessions.With[capabilities.ChannelMembers]() {
+		user.DeliverChannelMemberJoined(channel, target)
+	}
+}
+
+func (channel *Channel) broadcastPart(target bancho.Client) {
+	for user := range channel.sessions.With[capabilities.ChannelMembers]() {
+		user.DeliverChannelMemberLeft(channel, target)
+	}
+}
+
+func (channel *Channel) broadcastChannelUpdate() {
+	for user := range channel.sessions.With[capabilities.Channels]() {
+		user.DeliverChannelUpdate(channel)
+	}
+	// TODO: these updates can be pretty expensive.
+	// 		 ideally, we want to queue these updates and perform them on a less frequent schedule.
 }
