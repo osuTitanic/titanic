@@ -7,6 +7,7 @@ import (
 
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/osu"
 	"github.com/osuTitanic/titanic/services/anchor/internal/server"
+	"github.com/osuTitanic/titanic/services/anchor/internal/tasks"
 
 	"github.com/osuTitanic/titanic/internal/logging"
 	"github.com/osuTitanic/titanic/internal/state"
@@ -45,16 +46,22 @@ func main() {
 	players := initializePlayerService()
 	players.Add(bot)
 
+	contextFactory := func() *server.Context {
+		return &server.Context{
+			State:   app,
+			Bot:     bot,
+			Chat:    chat,
+			Players: players,
+		}
+	}
+
+	taskScheduler := tasks.Dispatch(contextFactory())
+	defer taskScheduler.Stop()
+
 	osuTcp := server.NewTcpServer(
-		"OsuTcpServer", osu.HandleConnection,
-		func() *server.Context {
-			return &server.Context{
-				State:   app,
-				Bot:     bot,
-				Chat:    chat,
-				Players: players,
-			}
-		},
+		"OsuTcpServer",
+		osu.HandleConnection,
+		contextFactory,
 	)
 
 	wg := new(errgroup.Group)
