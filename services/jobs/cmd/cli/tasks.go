@@ -7,14 +7,13 @@ import (
 	"strings"
 
 	"github.com/osuTitanic/titanic/internal/constants"
-	"github.com/osuTitanic/titanic/internal/scheduler"
 	"github.com/osuTitanic/titanic/internal/state"
 	"github.com/osuTitanic/titanic/services/jobs/internal/tasks"
 )
 
 // TaskDefinition builds a scheduler executor from task-specific arguments
 type TaskDefinition struct {
-	Build func(args []string) (scheduler.Executor, error)
+	Build func(args []string) (Executor, error)
 }
 
 type TaskList map[string]TaskDefinition
@@ -52,7 +51,7 @@ func (t TaskList) List() {
 	}
 }
 
-func (t TaskList) Build(name string, args []string) (scheduler.Executor, error) {
+func (t TaskList) Build(name string, args []string) (Executor, error) {
 	definition, ok := t[name]
 	if !ok {
 		return nil, fmt.Errorf("unknown task: %s", name)
@@ -65,9 +64,9 @@ func (t TaskList) Build(name string, args []string) (scheduler.Executor, error) 
 	return executor, nil
 }
 
-func TaskWithoutArguments(executor scheduler.Executor) TaskDefinition {
+func TaskWithoutArguments(executor Executor) TaskDefinition {
 	return TaskDefinition{
-		Build: func(args []string) (scheduler.Executor, error) {
+		Build: func(args []string) (Executor, error) {
 			if len(args) > 0 {
 				return nil, fmt.Errorf("task does not accept arguments: %s", strings.Join(args, " "))
 			}
@@ -76,7 +75,7 @@ func TaskWithoutArguments(executor scheduler.Executor) TaskDefinition {
 	}
 }
 
-func BuildIndexRanksTask(args []string) (scheduler.Executor, error) {
+func BuildIndexRanksTask(args []string) (Executor, error) {
 	options, err := ParseIndexRanksOptions(args)
 	if err != nil {
 		return nil, err
@@ -109,7 +108,7 @@ func ParseIndexRanksOptions(args []string) (tasks.IndexRanksOptions, error) {
 	return options, nil
 }
 
-func BuildRecalculatePPStatusTask(args []string) (scheduler.Executor, error) {
+func BuildRecalculatePPStatusTask(args []string) (Executor, error) {
 	options, err := ParseStatusRecalculationOptions("scores_status_pp", args)
 	if err != nil {
 		return nil, err
@@ -120,7 +119,7 @@ func BuildRecalculatePPStatusTask(args []string) (scheduler.Executor, error) {
 	}, nil
 }
 
-func BuildRecalculatePPv2Task(args []string) (scheduler.Executor, error) {
+func BuildRecalculatePPv2Task(args []string) (Executor, error) {
 	options, err := ParsePPv2RecalculationOptions("scores_ppv2", args)
 	if err != nil {
 		return nil, err
@@ -131,7 +130,7 @@ func BuildRecalculatePPv2Task(args []string) (scheduler.Executor, error) {
 	}, nil
 }
 
-func BuildRecalculatePPv1Task(args []string) (scheduler.Executor, error) {
+func BuildRecalculatePPv1Task(args []string) (Executor, error) {
 	options, err := ParsePPv1RecalculationOptions("scores_ppv1", args)
 	if err != nil {
 		return nil, err
@@ -165,7 +164,7 @@ func ParsePPv1RecalculationOptions(taskName string, args []string) (tasks.PPv1Re
 	return options, nil
 }
 
-func BuildRecalculatePPv2FailedTask(args []string) (scheduler.Executor, error) {
+func BuildRecalculatePPv2FailedTask(args []string) (Executor, error) {
 	options, err := ParsePPv2RecalculationOptions("scores_ppv2_failed", args)
 	if err != nil {
 		return nil, err
@@ -199,7 +198,7 @@ func ParsePPv2RecalculationOptions(taskName string, args []string) (tasks.PPv2Re
 	return options, nil
 }
 
-func BuildRecalculateScoreStatusTask(args []string) (scheduler.Executor, error) {
+func BuildRecalculateScoreStatusTask(args []string) (Executor, error) {
 	options, err := ParseStatusRecalculationOptions("scores_status_score", args)
 	if err != nil {
 		return nil, err

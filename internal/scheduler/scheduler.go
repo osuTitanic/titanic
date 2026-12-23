@@ -6,15 +6,12 @@ import (
 	"log/slog"
 	"slices"
 	"time"
-
-	"github.com/osuTitanic/titanic/internal/state"
 )
 
 // Scheduler provides a convenient interface for scheduling tasks. It keeps track
 // of any number of entries, invoking the associated func as specified by the schedule.
 // It may also be started, stopped and the entries may be inspected.
 type Scheduler struct {
-	logger  *slog.Logger
 	entries []*Task
 	running bool
 	add     chan *Task
@@ -24,19 +21,18 @@ type Scheduler struct {
 // New instantiates new Scheduler
 func New() *Scheduler {
 	return &Scheduler{
-		logger: slog.Default().With("component", "scheduler"),
-		stop:   make(chan struct{}),
-		add:    make(chan *Task),
+		stop: make(chan struct{}),
+		add:  make(chan *Task),
 	}
 }
 
 // Start the scheduler in its own go-routine.
-func (c *Scheduler) Start(app *state.State) {
+func (c *Scheduler) Start() {
 	if c.running {
 		return
 	}
 	c.running = true
-	go c.run(app)
+	go c.run()
 }
 
 // Stop the scheduler.
@@ -49,7 +45,7 @@ func (c *Scheduler) Stop() {
 }
 
 // Add adds a new task to the scheduler.
-func (c *Scheduler) Add(schedule Schedule, executor Executor) *Task {
+func (c *Scheduler) Add(schedule Schedule, executor func(*slog.Logger) error) *Task {
 	task := &Task{
 		Schedule: schedule,
 		Executor: executor,
@@ -67,7 +63,7 @@ func (c *Scheduler) AddTask(task *Task) {
 	c.add <- task
 }
 
-func (c *Scheduler) run(app *state.State) {
+func (c *Scheduler) run() {
 	sortByTime := func(a, b *Task) int {
 		aIsZero := a.Next.IsZero()
 		bIsZero := b.Next.IsZero()
@@ -106,7 +102,7 @@ func (c *Scheduler) run(app *state.State) {
 				if entry.Next.After(now) || entry.Next.IsZero() {
 					break
 				}
-				go c.runTask(app, entry)
+				go c.runTask(entry)
 				entry.Prev = entry.Next
 				entry.Next = entry.Schedule.Next(now)
 			}
@@ -121,13 +117,14 @@ func (c *Scheduler) run(app *state.State) {
 	}
 }
 
-func (c *Scheduler) runTask(app *state.State, task *Task) {
-	if task.Logger == nil {
-		task.Logger = slog.Default().With("component", "tasks")
+func (c *Scheduler) runTask(task *Task) {
+	logger := task.Logger
+	if logger == nil {
+		logger = slog.Default().With("component", "tasks")
 	}
 
-	err := task.Executor.Run(app, task.Logger)
+	err := task.Executor(logger)
 	if err != nil {
-		task.Logger.Error("task failed", "error", err.Error())
+		logger.Error("Task failed", "error", err.Error())
 	}
 }

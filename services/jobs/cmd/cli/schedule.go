@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
@@ -63,7 +64,9 @@ func ScheduleTask(app *state.State, s *scheduler.Scheduler, name string, interva
 		return err
 	}
 
-	task := s.Add(schedule, taskFunc)
+	task := s.Add(schedule, func(logger *slog.Logger) error {
+		return taskFunc.Run(app, logger)
+	})
 	task.SetLogger("tasks/" + name)
 
 	if interval == 0 {
@@ -103,7 +106,7 @@ func scheduleFromConfig(interval int, intervalAt string) (scheduler.Schedule, er
 }
 
 func StartSchedulerAndWait(app *state.State, s *scheduler.Scheduler) {
-	s.Start(app)
+	s.Start()
 	app.Logger.Info("Scheduler started")
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
