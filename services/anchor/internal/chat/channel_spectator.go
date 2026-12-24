@@ -70,6 +70,9 @@ func (channel *SpectatorChannel) SendFrames(bundle models.ReplayFrameBundle) {
 }
 
 func (channel *SpectatorChannel) broadcastSpectatorJoined(target bancho.Client) {
+	if target.Id() == channel.Host.Id() {
+		return
+	}
 	channel.Host.DeliverSpectatorJoined(target)
 
 	for spectator := range channel.sessions.With[capabilities.Spectator]() {
@@ -78,6 +81,9 @@ func (channel *SpectatorChannel) broadcastSpectatorJoined(target bancho.Client) 
 }
 
 func (channel *SpectatorChannel) broadcastSpectatorPart(target bancho.Client) {
+	if target.Id() == channel.Host.Id() {
+		return
+	}
 	channel.Host.DeliverSpectatorLeft(target)
 
 	for spectator := range channel.sessions.With[capabilities.Spectator]() {
@@ -86,6 +92,9 @@ func (channel *SpectatorChannel) broadcastSpectatorPart(target bancho.Client) {
 }
 
 func (channel *SpectatorChannel) BroadcastSpectatorCantSpectate(target bancho.Client) {
+	if target.Id() == channel.Host.Id() {
+		return
+	}
 	channel.Host.DeliverSpectatorCantSpectate(target)
 
 	for spectator := range channel.sessions.With[capabilities.Spectator]() {
