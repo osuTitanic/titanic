@@ -22,8 +22,9 @@ type ChatService struct {
 
 func NewChatService() *ChatService {
 	return &ChatService{
-		channels: make(map[string]*Channel),
-		logger:   slog.Default().With("component", "ChatService"),
+		spectatorChannels: make(map[int32]*SpectatorChannel),
+		channels:          make(map[string]*Channel),
+		logger:            slog.Default().With("component", "ChatService"),
 	}
 }
 
