@@ -257,7 +257,10 @@ func (client *OsuClient) DeliverStats(users ...models.UserInfo) error {
 		// Client will request stats updates itself when user presses F9
 		return nil
 	}
+	return client.DeliverStatsForced(users...)
+}
 
+func (client *OsuClient) DeliverStatsForced(users ...models.UserInfo) error {
 	for _, user := range users {
 		if err := client.io.WriteUserStats(client.adapter, user); err != nil {
 			return err

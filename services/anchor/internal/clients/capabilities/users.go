@@ -11,6 +11,7 @@ type Presence interface {
 
 type Stats interface {
 	DeliverStats(...models.UserInfo) error
+	DeliverStatsForced(...models.UserInfo) error
 }
 
 type Friends interface {
