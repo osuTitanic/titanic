@@ -174,7 +174,7 @@ func (client *OsuClient) OnLoginReceived(
 	}
 	// TODO: Check if restriction has expired
 
-	client.ApplyUser(user, user.PreferredMode)
+	client.SetUser(user, user.PreferredMode)
 	client.UpdateGeolocation(client.Info.DisplayCity, ctx.State.Location)
 
 	if client.Info.FriendOnlyDMs == nil {

@@ -19,7 +19,7 @@ type Client interface {
 	models.UserStatus
 	models.UserStats
 
-	ApplyStatus(models.UserStatus)
+	SetStatus(models.UserStatus)
 	// ...
 
 	// Different capabilities will be attached to each client based on what the protocol can offer
@@ -66,11 +66,11 @@ func (client *ClientBase) Reload(app *state.State) error {
 	if err != nil {
 		return err
 	}
-	client.ApplyUser(user, client.CurrentStats().Mode)
+	client.SetUser(user, client.CurrentStats().Mode)
 	return nil
 }
 
-func (client *ClientBase) ApplyUser(user *schemas.User, mode constants.Mode) {
+func (client *ClientBase) SetUser(user *schemas.User, mode constants.Mode) {
 	if user == nil {
 		panic("user is nil")
 	}
@@ -223,7 +223,7 @@ func (client *ClientBase) PP() uint16 {
  * Status
  */
 
-func (client *ClientBase) ApplyStatus(status models.UserStatus) {
+func (client *ClientBase) SetStatus(status models.UserStatus) {
 	// modeChanged := client.Mode() != status.Mode()
 	client.statusAction = status.Action()
 	client.statusText = status.Text()

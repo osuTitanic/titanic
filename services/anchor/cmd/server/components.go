@@ -24,7 +24,7 @@ func initializeBanchoBot(app *state.State) (bancho.Client, error) {
 	}
 
 	banchoBot := &bancho.ClientBase{}
-	banchoBot.ApplyUser(banchoBotUser, banchoBotUser.PreferredMode)
+	banchoBot.SetUser(banchoBotUser, banchoBotUser.PreferredMode)
 	return banchoBot, nil
 }
 

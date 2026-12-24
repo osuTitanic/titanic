@@ -16,7 +16,7 @@ func handleStatusRequest(ctx *server.Context, client *OsuClient, _ any) error {
 }
 
 func handleStatusUpdate(ctx *server.Context, client *OsuClient, status models.UserStatus) error {
-	client.ApplyStatus(status)
+	client.SetStatus(status)
 	client.DistributeStats(ctx)
 
 	// TODO: Sync status with redis
