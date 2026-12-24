@@ -175,6 +175,7 @@ func (client *OsuClient) OnLoginReceived(
 	// TODO: Check if restriction has expired
 
 	client.SetUser(user, user.PreferredMode)
+	client.ReloadRankings(ctx.State.Rankings)
 	client.UpdateGeolocation(client.Info.DisplayCity, ctx.State.Location)
 
 	if client.Info.FriendOnlyDMs == nil {
@@ -187,7 +188,6 @@ func (client *OsuClient) OnLoginReceived(
 	// TODO: Tournament client management
 	// TODO: Create missing stats entries
 	// TODO: Multiaccounting checks
-	// TODO: Fetch rank, status, etc. from redis
 	// TODO: Activity submission
 	// TODO: Store login attempt in db
 

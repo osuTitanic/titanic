@@ -20,7 +20,6 @@ func handleStatusUpdate(ctx *server.Context, client *OsuClient, status models.Us
 	client.DistributeStats(ctx)
 
 	// TODO: Sync status with redis
-	// TODO: Sync rank with redis
 	// TODO: Cache beatmap / pre-calculate difficulty to make score sub faster
 	return nil
 }

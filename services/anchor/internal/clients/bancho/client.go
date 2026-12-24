@@ -4,6 +4,7 @@ import (
 	"log/slog"
 
 	"github.com/osuTitanic/titanic/internal/constants"
+	"github.com/osuTitanic/titanic/internal/rankings"
 	"github.com/osuTitanic/titanic/internal/schemas"
 	"github.com/osuTitanic/titanic/internal/state"
 	"github.com/osuTitanic/titanic/services/anchor/internal/models"
@@ -40,6 +41,7 @@ type ClientBase struct {
 	sessionId SessionId
 	user      *schemas.User
 	stats     [constants.ModeCount]*schemas.Stats
+	rankings  map[constants.RankingType]int
 
 	timezone  int8
 	country   string // 2-letter country code
@@ -67,6 +69,42 @@ func (client *ClientBase) Reload(app *state.State) error {
 		return err
 	}
 	client.SetUser(user, client.CurrentStats().Mode)
+	return client.ReloadRankings(app.Rankings)
+}
+
+func (client *ClientBase) ReloadRankings(service *rankings.RankingsService) error {
+	if client.user == nil {
+		return nil
+	}
+
+	mode := constants.Mode(client.Mode())
+	country := client.user.Country
+
+	keys := []string{
+		service.RankingKey(mode, "performance", nil),
+		service.RankingKey(mode, "performance", &country),
+		service.RankingKey(mode, "ppv1", nil),
+		service.RankingKey(mode, "rscore", nil),
+		service.RankingKey(mode, "tscore", nil),
+		service.RankingKey(mode, "clears", nil),
+		service.RankingKey(mode, "leader", nil),
+	}
+
+	values, err := service.RanksByKeys(keys, int(client.Id()))
+	if err != nil {
+		return err
+	}
+
+	client.rankings = map[constants.RankingType]int{
+		constants.RankingTypeGlobal:      values[0],
+		constants.RankingTypePerformance: values[0],
+		constants.RankingTypeCountry:     values[1],
+		constants.RankingTypePPv1:        values[2],
+		constants.RankingTypeRankedScore: values[3],
+		constants.RankingTypeTotalScore:  values[4],
+		constants.RankingTypeClears:      values[5],
+		constants.RankingTypeLeader:      values[6],
+	}
 	return nil
 }
 
