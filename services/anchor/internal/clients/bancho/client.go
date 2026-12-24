@@ -22,6 +22,11 @@ type Client interface {
 	models.UserStatus
 	models.UserStats
 
+	RankFor(constants.RankingType) int32
+	SetRanking(constants.RankingType)
+	SelectedRanking() constants.RankingType
+	WithRanking(constants.RankingType) Client
+
 	// Different capabilities will be attached to each client based on what the protocol can offer
 	// such as capabilities.Chat for IRC clients, or capabilities.Spectator for osu! clients
 }
@@ -40,7 +45,9 @@ type ClientBase struct {
 	sessionId SessionId
 	user      *schemas.User
 	stats     [constants.ModeCount]*schemas.Stats
-	rankings  map[constants.RankingType]int
+
+	ranking  constants.RankingType
+	rankings map[constants.RankingType]int
 
 	timezone  int8
 	country   string // 2-letter country code

@@ -167,6 +167,7 @@ func (client *OsuClient) OnLoginReceived(
 	// TODO: Check if restriction has expired
 
 	client.SetUser(user, user.PreferredMode)
+	client.SetRanking(user.PreferredRanking)
 	client.ReloadRankings(ctx.State.Rankings)
 	client.UpdateGeolocation(client.Info.DisplayCity, ctx.State.Location)
 
