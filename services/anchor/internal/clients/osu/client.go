@@ -365,7 +365,7 @@ func (client *OsuClient) DeliverChannelUpdate(channel models.Channel) error {
  */
 
 func (client *OsuClient) DeliverFrames(bundle models.ReplayFrameBundle) error {
-	return client.io.WriteSpectateFrames(client.adapter, bundle) // RAHHHHHHHHHHHH
+	return client.io.WriteSpectateFrames(client.adapter, replayFrameBundleAdapter{bundle}) // RAHHHHHHHHHHHH
 }
 
 func (client *OsuClient) DeliverFellowSpectatorJoined(target models.UserInfo) error {

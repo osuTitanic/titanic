@@ -59,3 +59,17 @@ func (channel *localChannel) CanRead(_ models.UserPresence) bool {
 func (channel *localChannel) CanWrite(_ models.UserPresence) bool {
 	return true
 }
+
+// another one
+
+type replayFrameBundleAdapter struct {
+	models.ReplayFrameBundle
+}
+
+func (b replayFrameBundleAdapter) Frame(index int) chio.ReplayFrame {
+	return b.ReplayFrameBundle.Frame(index)
+}
+
+func (b replayFrameBundleAdapter) ScoreFrame() (chio.ScoreFrame, bool) {
+	return b.ReplayFrameBundle.ScoreFrame()
+}
