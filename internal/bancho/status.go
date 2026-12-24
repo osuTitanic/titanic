@@ -74,18 +74,61 @@ func (store *StatusStore) Get(ctx context.Context, userId int) (*Status, error) 
 	if err := cmd.Scan(status); err != nil {
 		return nil, invalidStatus("%w", err)
 	}
-
-	if !status.Action.Valid() {
-		return nil, invalidStatus("invalid action %d", status.Action)
-	}
-	if !status.Mods.Valid() {
-		return nil, invalidStatus("invalid mods %d", status.Mods)
-	}
-	if !status.Mode.Valid() {
-		return nil, invalidStatus("invalid mode %d", status.Mode)
+	if err := validateStatus(status); err != nil {
+		return nil, err
 	}
 
 	return status, nil
+}
+
+func (store *StatusStore) Set(ctx context.Context, userId int, status *Status) error {
+	if err := validateStatus(status); err != nil {
+		return err
+	}
+
+	fields := map[string]any{
+		"action":           int8(status.Action),
+		"text":             status.Text,
+		"mods":             uint32(status.Mods),
+		"mode":             int8(status.Mode),
+		"beatmap_checksum": status.BeatmapChecksum,
+		"beatmap_id":       status.BeatmapId,
+	}
+	if status.ClientHash != "" {
+		fields["hash"] = status.ClientHash
+	}
+	if status.ClientVersion != 0 {
+		fields["version"] = status.ClientVersion
+	}
+	if status.ClientString != "" {
+		fields["version_string"] = status.ClientString
+	}
+	key := statusKey(userId)
+
+	pipe := store.client.Pipeline()
+	pipe.HSet(ctx, key, fields)
+
+	if status.ClientHash == "" {
+		pipe.HSetNX(ctx, key, "hash", "")
+	}
+	if status.ClientVersion == 0 {
+		pipe.HSetNX(ctx, key, "version", 0)
+	}
+	if status.ClientString == "" {
+		pipe.HSetNX(ctx, key, "version_string", "Unknown")
+	}
+
+	if _, err := pipe.Exec(ctx); err != nil {
+		return fmt.Errorf("update bancho status for user %d: %w", userId, err)
+	}
+	return nil
+}
+
+func (store *StatusStore) Delete(ctx context.Context, userId int) error {
+	if err := store.client.Del(ctx, statusKey(userId)).Err(); err != nil {
+		return fmt.Errorf("delete bancho status for user %d: %w", userId, err)
+	}
+	return nil
 }
 
 func statusKey(userId int) string {
@@ -94,4 +137,20 @@ func statusKey(userId int) string {
 
 func invalidStatus(format string, a ...any) error {
 	return fmt.Errorf("invalid bancho status: %w", fmt.Errorf(format, a...))
+}
+
+func validateStatus(status *Status) error {
+	if status == nil {
+		return invalidStatus("status is nil")
+	}
+	if !status.Action.Valid() {
+		return invalidStatus("invalid action %d", status.Action)
+	}
+	if !status.Mods.Valid() {
+		return invalidStatus("invalid mods %d", status.Mods)
+	}
+	if !status.Mode.Valid() {
+		return invalidStatus("invalid mode %d", status.Mode)
+	}
+	return nil
 }

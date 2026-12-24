@@ -16,10 +16,16 @@ func handleStatusRequest(ctx *server.Context, client *OsuClient, _ any) error {
 }
 
 func handleStatusUpdate(ctx *server.Context, client *OsuClient, status models.UserStatus) error {
-	client.SetStatus(status)
+	err := client.SetStatus(status, ctx.State)
+	if err != nil {
+		// This is most likely a redis error.
+		// We want to be able to continue without the service.
+		client.Logger.Warn("Failed to set status", "error", err)
+	}
+
+	// Distribute stats to all clients who need it
 	client.DistributeStats(ctx)
 
-	// TODO: Sync status with redis
 	// TODO: Cache beatmap / pre-calculate difficulty to make score sub faster
 	return nil
 }

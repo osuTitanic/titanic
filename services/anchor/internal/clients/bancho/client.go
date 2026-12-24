@@ -1,8 +1,10 @@
 package bancho
 
 import (
+	"context"
 	"log/slog"
 
+	internal "github.com/osuTitanic/titanic/internal/bancho"
 	"github.com/osuTitanic/titanic/internal/constants"
 	"github.com/osuTitanic/titanic/internal/rankings"
 	"github.com/osuTitanic/titanic/internal/schemas"
@@ -19,9 +21,6 @@ type Client interface {
 	models.UserPresence
 	models.UserStatus
 	models.UserStats
-
-	SetStatus(models.UserStatus)
-	// ...
 
 	// Different capabilities will be attached to each client based on what the protocol can offer
 	// such as capabilities.Chat for IRC clients, or capabilities.Spectator for osu! clients
@@ -128,7 +127,7 @@ func (client *ClientBase) SetUser(user *schemas.User, mode constants.Mode) {
 	client.stats = [4]*schemas.Stats(user.Stats)
 }
 
-func (client *ClientBase) SetStatus(status models.UserStatus) {
+func (client *ClientBase) SetStatus(status models.UserStatus, app *state.State) error {
 	// modeChanged := client.Mode() != status.Mode()
 	client.statusAction = status.Action()
 	client.statusText = status.Text()
@@ -136,6 +135,38 @@ func (client *ClientBase) SetStatus(status models.UserStatus) {
 	client.statusMode = constants.Mode(status.Mode())
 	client.statusBeatmapChecksum = status.BeatmapChecksum()
 	client.statusBeatmapId = status.BeatmapId()
+
+	if app == nil {
+		return nil
+	}
+
+	action := constants.ClientStatus(client.Action())
+	if !action.Valid() {
+		action = constants.ClientStatusUnknown
+	}
+
+	return app.BanchoUsers.Set(context.Background(), int(client.Id()), &internal.Status{
+		Action:          action,
+		Text:            client.Text(),
+		Mods:            constants.Mods(client.Mods()),
+		Mode:            constants.Mode(client.Mode()),
+		BeatmapChecksum: client.BeatmapChecksum(),
+		BeatmapId:       int(client.BeatmapId()),
+	})
+}
+
+func (client *ClientBase) ClearStatus(app *state.State) error {
+	client.statusAction = uint8(constants.ClientStatusUnknown)
+	client.statusText = ""
+	client.statusMods = 0
+	client.statusMode = 0
+	client.statusBeatmapChecksum = ""
+	client.statusBeatmapId = 0
+
+	if app == nil {
+		return nil
+	}
+	return app.BanchoUsers.Delete(context.Background(), int(client.Id()))
 }
 
 func (client *ClientBase) FriendIds() []int32 {
