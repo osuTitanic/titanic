@@ -84,6 +84,12 @@ func (collection *SessionCollection[T]) Remove(session SessionId) bool {
 	return true
 }
 
+func (collection *SessionCollection[T]) Clear() {
+	clear(collection.bySession)
+	clear(collection.byUserId)
+	clear(collection.byName)
+}
+
 func (collection *SessionCollection[T]) BySession(session SessionId) (T, bool) {
 	client, exists := collection.bySession[session]
 	return client, exists

@@ -129,6 +129,11 @@ func (channel *Channel) Remove(client bancho.Client, kick bool) bool {
 	return channel.sessions.Remove(client.Session())
 }
 
+func (channel *Channel) RemoveAll() {
+	channel.broadcastRevoked()
+	channel.sessions.Clear()
+}
+
 func (channel *Channel) SendMessage(sender bancho.Client, content string) {
 	/*
 	 * TODO:
@@ -178,4 +183,10 @@ func (channel *Channel) broadcastChannelUpdate() {
 	}
 	// TODO: these updates can be pretty expensive.
 	// 		 ideally, we want to queue these updates and perform them on a less frequent schedule.
+}
+
+func (channel *Channel) broadcastRevoked() {
+	for user := range channel.sessions.With[capabilities.Channels]() {
+		user.DeliverChannelRevoked(channel.Name())
+	}
 }

@@ -56,10 +56,12 @@ func (service *ChatService) GetChannels() iter.Seq[*Channel] {
 }
 
 func (service *ChatService) RemoveChannel(name string) bool {
-	if _, exists := service.channels[name]; !exists {
+	channel, exists := service.channels[name]
+	if !exists {
 		return false
 	}
-	// TODO: deliver channel revoked to all users in that channel
+	channel.RemoveAll() // <- kick all users out
+
 	delete(service.channels, name)
 	return true
 }
