@@ -13,8 +13,11 @@ import (
 )
 
 type ChatService struct {
-	channels map[string]*Channel
-	logger   *slog.Logger
+	channels          map[string]*Channel
+	spectatorChannels map[int32]*SpectatorChannel
+	// multiplayerChannels map[int32]*MultiplayerChannel
+
+	logger *slog.Logger
 }
 
 func NewChatService() *ChatService {
@@ -23,6 +26,8 @@ func NewChatService() *ChatService {
 		logger:   slog.Default().With("component", "ChatService"),
 	}
 }
+
+/* Regular Channels */
 
 func (service *ChatService) CreateChannel(schema *schemas.Channel, owner models.UserInfo) (*Channel, bool) {
 	if _, exists := service.channels[schema.Name]; exists {
@@ -66,9 +71,59 @@ func (service *ChatService) RemoveChannel(name string) bool {
 	return true
 }
 
+/* Spectator Channels */
+
+func (service *ChatService) CreateSpectatorChannel(host SpectatorHost) (*SpectatorChannel, bool) {
+	if channel, exists := service.spectatorChannels[host.Id()]; exists {
+		channel.SetHost(host)
+		return channel, true
+	}
+
+	spec := NewSpectatorChannel(host)
+	if success := service.RegisterSpectatorChannel(spec); !success {
+		return nil, false
+	}
+
+	return spec, true
+}
+
+func (service *ChatService) RegisterSpectatorChannel(channel *SpectatorChannel) bool {
+	if _, exists := service.spectatorChannels[channel.Host.Id()]; exists {
+		return false
+	}
+	service.spectatorChannels[channel.Host.Id()] = channel
+	service.logger.Info("Channel registered", "name", channel.name)
+	return true
+}
+
+func (service *ChatService) GetSpectatorChannel(hostId int32) *SpectatorChannel {
+	return service.spectatorChannels[hostId]
+}
+
+func (service *ChatService) GetSpectatorChannels() iter.Seq[*SpectatorChannel] {
+	return maps.Values(service.spectatorChannels)
+}
+
+func (service *ChatService) RemoveSpectatorChannel(hostId int32) bool {
+	channel, exists := service.spectatorChannels[hostId]
+	if !exists {
+		return false
+	}
+	channel.RemoveAll() // <- kick all users out
+
+	delete(service.spectatorChannels, hostId)
+	return true
+}
+
 func (service *ChatService) RemoveClient(client bancho.Client) {
 	for channel := range service.GetChannels() {
 		channel.Remove(client, true)
+	}
+	for channel := range service.GetSpectatorChannels() {
+		if channel.Host.Session() != client.Session() {
+			continue
+		}
+		service.RemoveSpectatorChannel(channel.Host.Id())
 	}
 }
 

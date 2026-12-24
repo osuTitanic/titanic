@@ -9,6 +9,7 @@ import (
 
 	"github.com/Lekuruu/chio-go"
 	"github.com/osuTitanic/titanic/internal/authentication"
+	"github.com/osuTitanic/titanic/services/anchor/internal/chat"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/capabilities"
 	"github.com/osuTitanic/titanic/services/anchor/internal/models"
@@ -36,6 +37,7 @@ type OsuClient struct {
 	Protocol       server.ProtocolType
 	PresenceFilter PresenceFilter
 
+	Spectators *chat.SpectatorChannel
 	Spectating bancho.Client
 
 	LastResponse time.Time
@@ -71,6 +73,8 @@ func (client *OsuClient) close(ctx *server.Context) error {
 	session := client.Session()
 	ctx.Players.Remove(session)
 	ctx.Chat.RemoveClient(client)
+	client.Spectators = nil
+	client.Spectating = nil
 	client.loggedIn = false
 	return nil
 }
@@ -84,7 +88,7 @@ func (client *OsuClient) OnLoginReceived(
 	password string,
 	clientInfo string,
 	ctx *server.Context,
-) bool {
+) (success bool) {
 	client.Logger.Debug(
 		"Login received",
 		"username", username,
@@ -180,6 +184,11 @@ func (client *OsuClient) OnLoginReceived(
 	// TODO: Fetch rank, status, etc. from redis
 	// TODO: Activity submission
 	// TODO: Store login attempt in db
+
+	// Create our spectator channel
+	if client.Spectators, success = ctx.Chat.CreateSpectatorChannel(client); !success {
+		client.Logger.Warn("Failed to create spectator channel")
+	}
 
 	client.loggedIn = true
 	client.OnLoginSuccess(ctx)

@@ -41,6 +41,11 @@ func (channel *SpectatorChannel) Name() string {
 	return "#spectator"
 }
 
+func (channel *SpectatorChannel) SetHost(host SpectatorHost) {
+	channel.RemoveAll()
+	channel.Host = host
+}
+
 func (channel *SpectatorChannel) Add(client bancho.Client) bool {
 	if success := channel.Channel.Add(client); success {
 		channel.broadcastSpectatorJoined(client)
@@ -79,7 +84,7 @@ func (channel *SpectatorChannel) broadcastSpectatorPart(target bancho.Client) {
 	}
 }
 
-func (channel *SpectatorChannel) BroadcastSpectatorNoBeatmap(target bancho.Client) {
+func (channel *SpectatorChannel) BroadcastSpectatorCantSpectate(target bancho.Client) {
 	channel.Host.DeliverSpectatorCantSpectate(target)
 
 	for spectator := range channel.sessions.With[capabilities.Spectator]() {
