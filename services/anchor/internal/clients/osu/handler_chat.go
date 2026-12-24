@@ -21,9 +21,7 @@ func handleChannelJoin(ctx *server.Context, client *OsuClient, channelName strin
 		return client.DeliverChannelJoined(channel)
 	}
 
-	// TODO: Resolve #multiplayer & #spectator channels a bit differently
-
-	channel := ctx.Chat.GetChannel(channelName)
+	channel := client.resolveChannel(channelName, ctx.Chat)
 	if channel == nil {
 		return client.DeliverChannelRevoked(channelName)
 	}
@@ -33,7 +31,7 @@ func handleChannelJoin(ctx *server.Context, client *OsuClient, channelName strin
 }
 
 func handleChannelLeave(ctx *server.Context, client *OsuClient, channelName string) error {
-	channel := ctx.Chat.GetChannel(channelName)
+	channel := client.resolveChannel(channelName, ctx.Chat)
 	if channel == nil {
 		return client.DeliverChannelRevoked(channelName)
 	}
@@ -46,7 +44,7 @@ func handleSendMessage(ctx *server.Context, client *OsuClient, message models.Me
 		return nil
 	}
 
-	channel := ctx.Chat.GetChannel(message.Target())
+	channel := client.resolveChannel(message.Target(), ctx.Chat)
 	if channel == nil {
 		return client.DeliverChannelRevoked(message.Target())
 	}

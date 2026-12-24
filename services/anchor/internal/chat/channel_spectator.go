@@ -37,10 +37,6 @@ func NewSpectatorChannel(host SpectatorHost) *SpectatorChannel {
 	}
 }
 
-func (channel *SpectatorChannel) Name() string {
-	return "#spectator"
-}
-
 func (channel *SpectatorChannel) SetHost(host SpectatorHost) {
 	channel.RemoveAll()
 	channel.Host = host

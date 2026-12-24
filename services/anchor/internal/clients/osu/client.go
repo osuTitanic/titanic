@@ -342,7 +342,7 @@ func (client *OsuClient) HasTimedOut() bool {
  */
 
 func (client *OsuClient) DeliverMessage(msg models.Message) error {
-	return client.io.WriteMessage(client.adapter, msg)
+	return client.io.WriteMessage(client.adapter, client.resolveChannelMessage(msg))
 }
 
 func (client *OsuClient) DeliverAwayNotice(string) error {
@@ -350,11 +350,11 @@ func (client *OsuClient) DeliverAwayNotice(string) error {
 }
 
 func (client *OsuClient) DeliverChannelJoined(channel models.Channel) error {
-	return client.io.WriteChannelJoinSuccess(client.adapter, channel.Name())
+	return client.io.WriteChannelJoinSuccess(client.adapter, client.resolveChannelName(channel.Name()))
 }
 
-func (client *OsuClient) DeliverChannelRevoked(channel string) error {
-	return client.io.WriteChannelRevoked(client.adapter, channel)
+func (client *OsuClient) DeliverChannelRevoked(channelName string) error {
+	return client.io.WriteChannelRevoked(client.adapter, client.resolveChannelName(channelName))
 }
 
 func (client *OsuClient) DeliverChannelList(channels ...models.Channel) (err error) {
@@ -362,6 +362,7 @@ func (client *OsuClient) DeliverChannelList(channels ...models.Channel) (err err
 		if !channel.Public() {
 			continue
 		}
+		channel = client.resolveChannelInfo(channel)
 
 		if channel.Autojoin() {
 			err = client.io.WriteChannelAvailableAutojoin(client.adapter, channel)
@@ -377,7 +378,7 @@ func (client *OsuClient) DeliverChannelList(channels ...models.Channel) (err err
 }
 
 func (client *OsuClient) DeliverChannelUpdate(channel models.Channel) error {
-	return client.io.WriteChannelAvailable(client.adapter, channel)
+	return client.io.WriteChannelAvailable(client.adapter, client.resolveChannelInfo(channel))
 }
 
 /*
