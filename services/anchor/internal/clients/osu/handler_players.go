@@ -45,7 +45,7 @@ func handleStatsRequest(ctx *server.Context, client *OsuClient, ids []int32) err
 			continue
 		}
 		if player, exists := ctx.Players.ByIdPrimary(id); exists {
-			client.io.WriteUserStats(client.adapter, player)
+			client.DeliverStatsForced(player)
 		}
 	}
 	return nil
