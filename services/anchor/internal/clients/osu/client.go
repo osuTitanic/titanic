@@ -52,7 +52,13 @@ type OsuClient struct {
 
 func (client *OsuClient) DistributeStats(ctx *server.Context) {
 	client.io.WriteUserStats(client.adapter, client)
-	// TODO: Force-deliver to spectators. They really need it. Fast.
+
+	if client.Spectators != nil {
+		// Spectators require the status of a player fast
+		// Otherwise the map won't start and/or the wrong map loads in
+		client.Spectators.BroadcastStats(client)
+	}
+
 	ctx.Players.BroadcastStats(client)
 }
 

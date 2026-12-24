@@ -102,6 +102,12 @@ func (channel *SpectatorChannel) BroadcastSpectatorCantSpectate(target bancho.Cl
 	}
 }
 
+func (channel *SpectatorChannel) BroadcastStats(target models.UserInfo) {
+	for user := range channel.sessions.With[capabilities.Stats]() {
+		user.DeliverStatsForced(target)
+	}
+}
+
 func (channel *SpectatorChannel) ensureHostJoined() {
 	_, hostExists := channel.sessions.BySession(channel.Host.Session())
 	if !hostExists {
