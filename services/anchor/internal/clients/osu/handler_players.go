@@ -11,8 +11,6 @@ import (
 	"github.com/osuTitanic/titanic/services/anchor/internal/server"
 )
 
-// TODO: Friends add / remove
-
 func handleStatusRequest(ctx *server.Context, client *OsuClient, _ any) error {
 	return client.io.WriteUserStats(client.adapter, client)
 }
