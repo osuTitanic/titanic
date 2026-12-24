@@ -49,6 +49,7 @@ func (channel *SpectatorChannel) SetHost(host SpectatorHost) {
 func (channel *SpectatorChannel) Add(client bancho.Client) bool {
 	if success := channel.Channel.Add(client); success {
 		channel.broadcastSpectatorJoined(client)
+		channel.ensureHostJoined()
 		return true
 	}
 	return false
@@ -89,5 +90,12 @@ func (channel *SpectatorChannel) BroadcastSpectatorCantSpectate(target bancho.Cl
 
 	for spectator := range channel.sessions.With[capabilities.Spectator]() {
 		spectator.DeliverFellowSpectatorCantSpectate(target)
+	}
+}
+
+func (channel *SpectatorChannel) ensureHostJoined() {
+	_, hostExists := channel.sessions.BySession(channel.Host.Session())
+	if !hostExists {
+		channel.Add(channel.Host)
 	}
 }
