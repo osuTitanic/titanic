@@ -31,6 +31,7 @@ type BeatmapStatusResult struct {
 type BeatmapInfoResult struct {
 	Id         int
 	SetId      int
+	TopicId    *int
 	Filename   string
 	Checksum   string
 	Status     constants.BeatmapStatus
@@ -257,6 +258,7 @@ func (r *BeatmapRepository) FetchInfoByFilenamesOrIds(userId int, filenames []st
 		Select(`
 			beatmaps.id,
 			beatmaps.set_id,
+			beatmapsets.topic_id,
 			beatmaps.filename,
 			beatmaps.md5 AS checksum,
 			beatmaps.status,
@@ -270,6 +272,7 @@ func (r *BeatmapRepository) FetchInfoByFilenamesOrIds(userId int, filenames []st
 			constants.ModeCatch, constants.GradeN,
 			constants.ModeMania, constants.GradeN,
 		).
+		Joins("JOIN beatmapsets ON beatmapsets.id = beatmaps.set_id").
 		Joins(`
 			LEFT JOIN scores ON scores.beatmap_id = beatmaps.id
 				AND scores.user_id = ?
@@ -277,7 +280,7 @@ func (r *BeatmapRepository) FetchInfoByFilenamesOrIds(userId int, filenames []st
 				AND scores.hidden = FALSE
 		`, userId, constants.ScoreStatusBest).
 		Where("beatmaps.status > ?", constants.BeatmapStatusInactive).
-		Group("beatmaps.id")
+		Group("beatmaps.id, beatmapsets.topic_id")
 
 	switch {
 	case len(filenames) == 0:
