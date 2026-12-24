@@ -4,7 +4,6 @@ import (
 	"errors"
 
 	"github.com/Lekuruu/chio-go"
-	"github.com/osuTitanic/titanic/services/anchor/internal/models"
 	"github.com/osuTitanic/titanic/services/anchor/internal/server"
 )
 
@@ -58,11 +57,11 @@ func handleCantSpectate(ctx *server.Context, client *OsuClient, _ any) error {
 	return nil
 }
 
-func handleSpectateFrames(ctx *server.Context, client *OsuClient, bundle models.ReplayFrameBundle) error {
+func handleSpectateFrames(ctx *server.Context, client *OsuClient, bundle chio.ReplayFrameBundle) error {
 	if client.Spectators == nil {
 		return errors.New("spectator channel not initialized")
 	}
-	client.Spectators.SendFrames(bundle)
+	client.Spectators.SendFrames(replayFrameBundleIn{bundle})
 	return nil
 }
 

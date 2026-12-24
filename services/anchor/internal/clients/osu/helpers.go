@@ -62,14 +62,26 @@ func (channel *localChannel) CanWrite(_ models.UserPresence) bool {
 
 // another one
 
-type replayFrameBundleAdapter struct {
-	models.ReplayFrameBundle
+type replayFrameBundleIn struct {
+	chio.ReplayFrameBundle
 }
 
-func (b replayFrameBundleAdapter) Frame(index int) chio.ReplayFrame {
+func (b replayFrameBundleIn) Frame(index int) models.ReplayFrame {
 	return b.ReplayFrameBundle.Frame(index)
 }
 
-func (b replayFrameBundleAdapter) ScoreFrame() (chio.ScoreFrame, bool) {
+func (b replayFrameBundleIn) ScoreFrame() (models.ScoreFrame, bool) {
+	return b.ReplayFrameBundle.ScoreFrame()
+}
+
+type replayFrameBundleOut struct {
+	models.ReplayFrameBundle
+}
+
+func (b replayFrameBundleOut) Frame(index int) chio.ReplayFrame {
+	return b.ReplayFrameBundle.Frame(index)
+}
+
+func (b replayFrameBundleOut) ScoreFrame() (chio.ScoreFrame, bool) {
 	return b.ReplayFrameBundle.ScoreFrame()
 }
