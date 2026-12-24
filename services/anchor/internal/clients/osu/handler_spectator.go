@@ -36,7 +36,7 @@ func handleStopSpectating(ctx *server.Context, client *OsuClient, _ any) error {
 		return nil
 	}
 
-	spectators.Remove(client, false)
+	spectators.Remove(client, true)
 	client.Spectating = nil
 	return nil
 }
