@@ -1,0 +1,88 @@
+package chat
+
+import (
+	"fmt"
+	"log/slog"
+
+	"github.com/Lekuruu/chio-go"
+	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
+	"github.com/osuTitanic/titanic/services/anchor/internal/clients/capabilities"
+	"github.com/osuTitanic/titanic/services/anchor/internal/models"
+)
+
+type SpectatorHost interface {
+	bancho.Client
+	capabilities.SpectatorHost
+}
+
+type SpectatorChannel struct {
+	Channel
+	Host SpectatorHost
+}
+
+func NewSpectatorChannel(host SpectatorHost) *SpectatorChannel {
+	return &SpectatorChannel{
+		name:             fmt.Sprintf("#spec_%d", host.Id()),
+		topic:            fmt.Sprintf("%s's spectator channel", host.Name()),
+		owner:            host.Name(),
+		public:           false,
+		autojoin:         false,
+		moderated:        false,
+		permissionsRead:  chio.PermissionsRegular, // TODO: add our own permissions enum
+		permissionsWrite: chio.PermissionsRegular,
+		sessions:         bancho.NewSessionCollection[bancho.Client](),
+		logger:           slog.Default().With("component", fmt.Sprintf("#spec_%d", host.Id())),
+
+		Host: host,
+	}
+}
+
+func (channel *SpectatorChannel) Name() string {
+	return "#spectator"
+}
+
+func (channel *SpectatorChannel) Add(client bancho.Client) bool {
+	if success := channel.Channel.Add(client); success {
+		channel.broadcastSpectatorJoined(client)
+		return true
+	}
+	return false
+}
+
+func (channel *SpectatorChannel) Remove(client bancho.Client, kick bool) bool {
+	if success := channel.Channel.Remove(client, kick); success {
+		channel.broadcastSpectatorPart(client)
+		return true
+	}
+	return false
+}
+
+func (channel *SpectatorChannel) SendFrames(bundle models.ReplayFrameBundle) {
+	for spectator := range channel.sessions.With[capabilities.Spectator]() {
+		spectator.DeliverFrames(bundle)
+	}
+}
+
+func (channel *SpectatorChannel) broadcastSpectatorJoined(target bancho.Client) {
+	channel.Host.DeliverSpectatorJoined(target)
+
+	for spectator := range channel.sessions.With[capabilities.Spectator]() {
+		spectator.DeliverFellowSpectatorJoined(target)
+	}
+}
+
+func (channel *SpectatorChannel) broadcastSpectatorPart(target bancho.Client) {
+	channel.Host.DeliverSpectatorLeft(target)
+
+	for spectator := range channel.sessions.With[capabilities.Spectator]() {
+		spectator.DeliverFellowSpectatorLeft(target)
+	}
+}
+
+func (channel *SpectatorChannel) BroadcastSpectatorNoBeatmap(target bancho.Client) {
+	channel.Host.DeliverSpectatorUnavailable(target)
+
+	for spectator := range channel.sessions.With[capabilities.Spectator]() {
+		spectator.DeliverSpectatingFailure(target)
+	}
+}
