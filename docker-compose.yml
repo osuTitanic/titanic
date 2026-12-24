@@ -53,7 +53,10 @@ services:
       retries: 10
 
   anchor:
-    build: ./services/bancho
+    image: ghcr.io/osutitanic/anchor:latest
+    build:
+      context: .
+      dockerfile: ./services/anchor/Dockerfile
     restart: unless-stopped
     env_file:
       - ".env"
