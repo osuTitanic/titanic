@@ -359,3 +359,35 @@ func (client *OsuClient) DeliverChannelList(channels ...models.Channel) (err err
 func (client *OsuClient) DeliverChannelUpdate(channel models.Channel) error {
 	return client.io.WriteChannelAvailable(client.adapter, channel)
 }
+
+/*
+ * Capabilities / Spectator
+ */
+
+func (client *OsuClient) DeliverFrames(bundle models.ReplayFrameBundle) error {
+	return client.io.WriteSpectateFrames(client.adapter, bundle) // RAHHHHHHHHHHHH
+}
+
+func (client *OsuClient) DeliverFellowSpectatorJoined(target models.UserInfo) error {
+	return client.io.WriteFellowSpectatorJoined(client.adapter, target.Id())
+}
+
+func (client *OsuClient) DeliverFellowSpectatorLeft(target models.UserInfo) error {
+	return client.io.WriteFellowSpectatorLeft(client.adapter, target.Id())
+}
+
+func (client *OsuClient) DeliverSpectatingFailure(target models.UserInfo) error {
+	return client.io.WriteSpectatorCantSpectate(client.adapter, target.Id())
+}
+
+func (client *OsuClient) DeliverSpectatorJoined(target models.UserInfo) error {
+	return client.io.WriteSpectatorJoined(client.adapter, target.Id())
+}
+
+func (client *OsuClient) DeliverSpectatorLeft(target models.UserInfo) error {
+	return client.io.WriteSpectatorLeft(client.adapter, target.Id())
+}
+
+func (client *OsuClient) DeliverSpectatorUnavailable(target models.UserInfo) error {
+	return client.io.WriteSpectatorCantSpectate(client.adapter, target.Id())
+}
