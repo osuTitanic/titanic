@@ -21,6 +21,7 @@ func handleStartSpectating(ctx *server.Context, client *OsuClient, hostId int32)
 	}
 
 	client.Spectating = spectators.Host
+	spectators.Add(client)
 	return nil
 }
 
