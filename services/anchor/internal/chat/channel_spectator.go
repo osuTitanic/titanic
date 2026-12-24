@@ -80,9 +80,9 @@ func (channel *SpectatorChannel) broadcastSpectatorPart(target bancho.Client) {
 }
 
 func (channel *SpectatorChannel) BroadcastSpectatorNoBeatmap(target bancho.Client) {
-	channel.Host.DeliverSpectatorUnavailable(target)
+	channel.Host.DeliverSpectatorCantSpectate(target)
 
 	for spectator := range channel.sessions.With[capabilities.Spectator]() {
-		spectator.DeliverSpectatingFailure(target)
+		spectator.DeliverFellowSpectatorCantSpectate(target)
 	}
 }

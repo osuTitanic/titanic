@@ -36,6 +36,8 @@ type OsuClient struct {
 	Protocol       server.ProtocolType
 	PresenceFilter PresenceFilter
 
+	Spectating bancho.Client
+
 	LastResponse time.Time
 	LastPong     time.Time
 
@@ -376,7 +378,7 @@ func (client *OsuClient) DeliverFellowSpectatorLeft(target models.UserInfo) erro
 	return client.io.WriteFellowSpectatorLeft(client.adapter, target.Id())
 }
 
-func (client *OsuClient) DeliverSpectatingFailure(target models.UserInfo) error {
+func (client *OsuClient) DeliverFellowSpectatorCantSpectate(target models.UserInfo) error {
 	return client.io.WriteSpectatorCantSpectate(client.adapter, target.Id())
 }
 
@@ -388,6 +390,6 @@ func (client *OsuClient) DeliverSpectatorLeft(target models.UserInfo) error {
 	return client.io.WriteSpectatorLeft(client.adapter, target.Id())
 }
 
-func (client *OsuClient) DeliverSpectatorUnavailable(target models.UserInfo) error {
+func (client *OsuClient) DeliverSpectatorCantSpectate(target models.UserInfo) error {
 	return client.io.WriteSpectatorCantSpectate(client.adapter, target.Id())
 }
