@@ -4,6 +4,7 @@ import (
 	"iter"
 	"log/slog"
 	"slices"
+	"sync"
 
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/capabilities"
@@ -11,6 +12,8 @@ import (
 )
 
 type PlayerService struct {
+	mu sync.RWMutex
+
 	sessions  *bancho.SessionCollection[bancho.Client]
 	primaries map[int32]bancho.SessionId // map of primary sessions for each user
 	logger    *slog.Logger
@@ -25,12 +28,15 @@ func NewPlayerService() *PlayerService {
 }
 
 func (service *PlayerService) Add(client bancho.Client) bool {
+	service.mu.Lock()
 	if !service.sessions.Add(client) {
+		service.mu.Unlock()
 		return false
 	}
 
 	// Update the primary session of the user
 	service.updatePrimary(client)
+	service.mu.Unlock()
 
 	// Let all users know that a client has joined
 	service.broadcastPresence(client)
@@ -39,28 +45,32 @@ func (service *PlayerService) Add(client bancho.Client) bool {
 }
 
 func (service *PlayerService) Remove(session bancho.SessionId) bool {
+	service.mu.Lock()
+
 	removed, exists := service.sessions.BySession(session)
 	if !exists {
+		service.mu.Unlock()
 		return false
 	}
 	userId := removed.Id()
 
 	if !service.sessions.Remove(session) {
+		service.mu.Unlock()
 		return false
 	}
 
-	// Let all users know that this user quit (or remains in irc)
-	defer service.broadcastQuit(removed)
-
 	// Remove the primary session, if that one has just quit
-	if service.primaries[userId] != session {
-		return true // non-primary session was removed, we're good
-	}
-	delete(service.primaries, userId)
+	if service.primaries[userId] == session {
+		delete(service.primaries, userId)
 
-	// Now that we have removed the primary session,
-	// we have to select a fallback session, if it exists
-	service.selectPrimary(userId)
+		// Now that we have removed the primary session,
+		// we have to select a fallback session, if it exists
+		service.selectPrimary(userId)
+	}
+	service.mu.Unlock()
+
+	// Let all users know that this user quit (or remains in irc)
+	service.broadcastQuit(removed)
 
 	return true
 }
@@ -74,7 +84,10 @@ func (service *PlayerService) ById(id int32) iter.Seq[bancho.Client] {
 }
 
 func (service *PlayerService) ByIdPrimary(id int32) (bancho.Client, bool) {
+	service.mu.RLock()
 	client, exists := service.primaries[id]
+	service.mu.RUnlock()
+
 	if !exists {
 		return nil, false
 	}
@@ -102,8 +115,10 @@ func (service *PlayerService) With[E any]() iter.Seq[E] {
 }
 
 func (service *PlayerService) Primary() iter.Seq[bancho.Client] {
-	clients := make([]bancho.Client, 0, len(service.primaries))
+	service.mu.RLock()
+	defer service.mu.RUnlock()
 
+	clients := make([]bancho.Client, 0, len(service.primaries))
 	for _, session := range service.primaries {
 		client, exists := service.sessions.BySession(session)
 		if exists {
@@ -165,19 +180,16 @@ func (service *PlayerService) broadcastQuit(target models.UserInfo) {
 // A user may log in with IRC and osu! at the same time, but one of those clients always takes priority.
 
 func (service *PlayerService) selectPrimary(userId int32) {
-	for candidate := range service.sessions.ById(userId) {
-		currentSession, exists := service.primaries[userId]
-		if !exists {
-			// New primary found, let's see if it will stay the primary
-			service.primaries[userId] = candidate.Session()
-			continue
-		}
+	var best bancho.Client
 
-		current, _ := service.sessions.BySession(currentSession)
-		if preferred(candidate, current) {
-			// New new primary found. wow! you are even more special than the previous guy
-			service.primaries[userId] = candidate.Session()
+	for candidate := range service.sessions.ById(userId) {
+		if preferred(candidate, best) {
+			best = candidate
 		}
+	}
+
+	if best != nil {
+		service.primaries[userId] = best.Session()
 	}
 }
 
@@ -202,6 +214,9 @@ func (service *PlayerService) updatePrimary(client bancho.Client) bool {
 }
 
 func preferred(candidate, current bancho.Client) bool {
+	if current == nil {
+		return true
+	}
 	if candidate.IsIrc() != current.IsIrc() {
 		return !candidate.IsIrc()
 	}
