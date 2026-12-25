@@ -7,7 +7,6 @@ import (
 	"github.com/Lekuruu/chio-go"
 	"github.com/osuTitanic/titanic/internal/constants"
 	"github.com/osuTitanic/titanic/internal/repositories"
-	"github.com/osuTitanic/titanic/services/anchor/internal/models"
 	"github.com/osuTitanic/titanic/services/anchor/internal/server"
 )
 
@@ -44,7 +43,7 @@ func handleFriendOnlyDMsToggle(ctx *server.Context, client *OsuClient, enabled b
 	return nil
 }
 
-func handleBeatmapInfo(ctx *server.Context, client *OsuClient, request models.BeatmapInfoRequest) error {
+func handleBeatmapInfo(ctx *server.Context, client *OsuClient, request chio.BeatmapInfoRequest) error {
 	totalMaps := request.FilenameCount() + request.IdCount()
 	if totalMaps <= 0 {
 		return nil

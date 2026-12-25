@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/Lekuruu/chio-go"
-	"github.com/osuTitanic/titanic/services/anchor/internal/models"
 	"github.com/osuTitanic/titanic/services/anchor/internal/server"
 )
 
@@ -39,7 +38,7 @@ func handleChannelLeave(ctx *server.Context, client *OsuClient, channelName stri
 	return nil
 }
 
-func handleSendMessage(ctx *server.Context, client *OsuClient, message models.Message) error {
+func handleSendMessage(ctx *server.Context, client *OsuClient, message chio.Message) error {
 	if slices.Contains(clientChannels, message.Target()) {
 		return nil
 	}
@@ -59,12 +58,12 @@ func handleSendMessage(ctx *server.Context, client *OsuClient, message models.Me
 	return nil
 }
 
-func handleSendMessagePrivate(ctx *server.Context, client *OsuClient, message models.Message) error {
+func handleSendMessagePrivate(ctx *server.Context, client *OsuClient, message chio.Message) error {
 	ctx.Chat.HandlePrivateMessage(client, message, ctx.Players)
 	return nil
 }
 
-func handleAwayMessage(_ *server.Context, client *OsuClient, message models.Message) error {
+func handleAwayMessage(_ *server.Context, client *OsuClient, message chio.Message) error {
 	client.SetAwayMessage(message.Content())
 	// TODO: Send BanchoBot messages
 	// 		 "You have been marked as being away: <message>"

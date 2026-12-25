@@ -15,7 +15,7 @@ func handleStatusRequest(ctx *server.Context, client *OsuClient, _ any) error {
 	return client.io.WriteUserStats(client.adapter, client.WithRanking(client))
 }
 
-func handleStatusUpdate(ctx *server.Context, client *OsuClient, status models.UserStatus) error {
+func handleStatusUpdate(ctx *server.Context, client *OsuClient, status chio.UserStatus) error {
 	err := client.SetStatus(status, ctx.State)
 	if err != nil {
 		// This is most likely a redis error.
