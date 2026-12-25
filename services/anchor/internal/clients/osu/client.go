@@ -206,8 +206,8 @@ func (client *OsuClient) OnLoginSuccess(ctx *server.Context) {
 	client.io.WriteFriendsList(client.adapter, client.FriendIds())
 	client.io.WriteTitleUpdate(client.adapter, ctx.State.Config.MenuIconImage, ctx.State.Config.MenuIconUrl)
 
-	client.io.WriteUserPresence(client.adapter, client)
-	client.io.WriteUserStats(client.adapter, client)
+	client.io.WriteUserPresence(client.adapter, client.WithRanking(client))
+	client.io.WriteUserStats(client.adapter, client.WithRanking(client))
 
 	users := slices.Collect(ctx.Players.PrimaryWith[models.UserInfo]())
 	client.DeliverUserPresence(users...)
@@ -247,7 +247,8 @@ func (client *OsuClient) OnPacketReceived(packet *chio.BanchoPacket, ctx *server
  */
 
 func (client *OsuClient) DistributeStats(ctx *server.Context) {
-	client.io.WriteUserStats(client.adapter, client)
+	// Deliver to ourselves first
+	client.DeliverStatsForced(client)
 
 	if client.Spectators != nil {
 		// Spectators require the status of a player fast

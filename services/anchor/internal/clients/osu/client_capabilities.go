@@ -17,10 +17,20 @@ func (client *OsuClient) DeliverUserPresence(users ...models.UserInfo) error {
 	if len(users) <= 0 {
 		return nil
 	}
+
+	// Use client.WithRanking to show user with
+	// requested ranking (ppv1, ppv2, score, ...)
 	if len(users) == 1 {
-		return client.io.WriteUserPresenceSingle(client.adapter, users[0])
+		return client.io.WriteUserPresenceSingle(
+			client.adapter,
+			client.WithRanking(users[0]),
+		)
+	} else {
+		return client.io.WriteUserPresenceBundle(
+			client.adapter,
+			&userInfoList{users, client.WithRanking},
+		)
 	}
-	return client.io.WriteUserPresenceBundle(client.adapter, &userInfoList{users})
 }
 
 func (client *OsuClient) DeliverStats(users ...models.UserInfo) error {
@@ -33,7 +43,10 @@ func (client *OsuClient) DeliverStats(users ...models.UserInfo) error {
 
 func (client *OsuClient) DeliverStatsForced(users ...models.UserInfo) error {
 	for _, user := range users {
-		if err := client.io.WriteUserStats(client.adapter, user); err != nil {
+		// Show user with requested ranking (ppv1, ppv2, score, ...)
+		view := client.WithRanking(user)
+
+		if err := client.io.WriteUserStats(client.adapter, view); err != nil {
 			return err
 		}
 	}
@@ -42,7 +55,7 @@ func (client *OsuClient) DeliverStatsForced(users ...models.UserInfo) error {
 
 func (client *OsuClient) DeliverUserOffline(user models.UserInfo) error {
 	// TODO: introduce our own enum for quit state or add one to chio
-	return client.io.WriteUserQuit(client.adapter, user, chio.QuitStateGone)
+	return client.io.WriteUserQuit(client.adapter, client.WithRanking(user), chio.QuitStateGone)
 }
 
 func (client *OsuClient) DeliverFriends(users ...models.UserInfo) error {

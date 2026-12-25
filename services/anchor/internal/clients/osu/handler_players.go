@@ -12,7 +12,7 @@ import (
 )
 
 func handleStatusRequest(ctx *server.Context, client *OsuClient, _ any) error {
-	return client.io.WriteUserStats(client.adapter, client)
+	return client.io.WriteUserStats(client.adapter, client.WithRanking(client))
 }
 
 func handleStatusUpdate(ctx *server.Context, client *OsuClient, status models.UserStatus) error {
@@ -33,7 +33,7 @@ func handleStatusUpdate(ctx *server.Context, client *OsuClient, status models.Us
 func handlePresenceRequest(ctx *server.Context, client *OsuClient, ids []int32) error {
 	for _, id := range ids {
 		if player, exists := ctx.Players.ByIdPrimary(id); exists {
-			client.io.WriteUserPresence(client.adapter, player)
+			client.io.WriteUserPresence(client.adapter, client.WithRanking(player))
 		}
 	}
 	return nil

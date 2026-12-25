@@ -1,5 +1,7 @@
 package models
 
+import "github.com/osuTitanic/titanic/internal/constants"
+
 type UserInfo interface {
 	Id() int32
 	Name() string
@@ -21,6 +23,7 @@ type UserPresence interface {
 
 type UserStats interface {
 	Rank() int32
+	RankFor(constants.RankingType) int32
 	RankedScore() uint64
 	TotalScore() uint64
 	Accuracy() float64

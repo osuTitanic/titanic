@@ -25,6 +25,7 @@ func initializeBanchoBot(app *state.State) (bancho.Client, error) {
 
 	banchoBot := &bancho.ClientBase{}
 	banchoBot.SetUser(banchoBotUser, banchoBotUser.PreferredMode)
+	banchoBot.ReloadRankings(app.Rankings)
 	return banchoBot, nil
 }
 

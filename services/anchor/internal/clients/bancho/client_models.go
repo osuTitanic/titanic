@@ -86,6 +86,13 @@ func (client *ClientBase) CurrentStats() *schemas.Stats {
 	return client.stats[client.statusMode]
 }
 
+func (client *ClientBase) RankFor(ranking constants.RankingType) int32 {
+	if rank, ok := client.rankings[ranking]; ok {
+		return int32(rank)
+	}
+	return 0
+}
+
 func (client *ClientBase) Rank() int32 {
 	stats := client.CurrentStats()
 	if stats == nil {

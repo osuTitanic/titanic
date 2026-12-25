@@ -1,7 +1,10 @@
 package bancho
 
 import (
+	"cmp"
+
 	"github.com/osuTitanic/titanic/internal/constants"
+	"github.com/osuTitanic/titanic/services/anchor/internal/models"
 )
 
 // Users are able to switch between different ranking systems
@@ -11,29 +14,23 @@ func (client *ClientBase) SetRanking(ranking constants.RankingType) {
 	client.ranking = ranking
 }
 
-func (client *ClientBase) SelectedRanking() constants.RankingType {
-	return client.ranking
-}
-
-func (client *ClientBase) WithRanking(ranking constants.RankingType) Client {
-	return &clientWithRanking{client, ranking}
-}
-
-func (client *ClientBase) RankFor(ranking constants.RankingType) int32 {
-	if rank, ok := client.rankings[ranking]; ok {
-		return int32(rank)
-	}
-	return 0
+func (client *ClientBase) WithRanking(user models.UserInfo) models.UserInfo {
+	return &clientWithRanking{user, client.ranking}
 }
 
 // Helper struct to make client appear to have a different rank
 // based on what ranking type was provided in the struct
 
 type clientWithRanking struct {
-	Client
+	models.UserInfo
 	Ranking constants.RankingType
 }
 
 func (view *clientWithRanking) Rank() int32 {
-	return view.RankFor(view.Ranking)
+	return cmp.Or(
+		// Show the rank for the selected ranking
+		view.RankFor(view.Ranking),
+		// or fallback to the regular global rank
+		view.UserInfo.Rank(),
+	)
 }

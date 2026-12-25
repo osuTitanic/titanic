@@ -16,16 +16,19 @@ type Client interface {
 	Id() int32
 	Name() string
 	Session() SessionId
+
+	// Close closes the client's connection & cleans up any left behind state
 	Close(reason string) error
 
 	models.UserPresence
 	models.UserStatus
 	models.UserStats
 
-	RankFor(constants.RankingType) int32
+	// SetRanking sets the preferred ranking type that the user wants to see in-game
 	SetRanking(constants.RankingType)
-	SelectedRanking() constants.RankingType
-	WithRanking(constants.RankingType) Client
+
+	// WithRanking returns the given user with the preferred ranking type of the user
+	WithRanking(models.UserInfo) models.UserInfo
 
 	// Different capabilities will be attached to each client based on what the protocol can offer
 	// such as capabilities.Chat for IRC clients, or capabilities.Spectator for osu! clients
@@ -143,6 +146,9 @@ func (client *ClientBase) SetStatus(status models.UserStatus, app *state.State) 
 	client.statusBeatmapChecksum = status.BeatmapChecksum()
 	client.statusBeatmapId = status.BeatmapId()
 
+	if client.user == nil {
+		return nil
+	}
 	if app == nil {
 		return nil
 	}

@@ -9,7 +9,8 @@ import (
 // soooooooooo here comes the perfect solution
 
 type userInfoList struct {
-	users []models.UserInfo
+	users  []models.UserInfo
+	filter func(models.UserInfo) models.UserInfo
 }
 
 func (list *userInfoList) UserCount() int {
@@ -17,7 +18,7 @@ func (list *userInfoList) UserCount() int {
 }
 
 func (list *userInfoList) User(index int) chio.UserInfo {
-	return list.users[index]
+	return list.filter(list.users[index])
 }
 
 type localChannel struct {
