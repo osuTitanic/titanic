@@ -2,8 +2,8 @@ package bancho
 
 import (
 	"iter"
-	"maps"
 	"slices"
+	"sync"
 	"sync/atomic"
 )
 
@@ -16,6 +16,8 @@ func NewSessionId() SessionId {
 }
 
 type SessionCollection[T Client] struct {
+	mu sync.RWMutex
+
 	bySession map[SessionId]T
 	byUserId  map[int32]map[SessionId]T
 	byName    map[string]int32
@@ -30,22 +32,30 @@ func NewSessionCollection[T Client]() *SessionCollection[T] {
 }
 
 func (collection *SessionCollection[T]) TotalSessions() int {
+	collection.mu.RLock()
+	defer collection.mu.RUnlock()
+
 	return len(collection.bySession)
 }
 
 func (collection *SessionCollection[T]) TotalUsers() int {
+	collection.mu.RLock()
+	defer collection.mu.RUnlock()
+
 	return len(collection.byUserId)
 }
 
 func (collection *SessionCollection[T]) Add(client T) bool {
+	id := client.Id()
+	name := client.Name()
 	sessionId := client.Session()
+
+	collection.mu.Lock()
+	defer collection.mu.Unlock()
 
 	if _, exists := collection.bySession[sessionId]; exists {
 		return false
 	}
-
-	id := client.Id()
-	name := client.Name()
 
 	if existingId, exists := collection.byName[name]; exists && existingId != id {
 		return false
@@ -64,6 +74,9 @@ func (collection *SessionCollection[T]) Add(client T) bool {
 }
 
 func (collection *SessionCollection[T]) Remove(session SessionId) bool {
+	collection.mu.Lock()
+	defer collection.mu.Unlock()
+
 	client, exists := collection.bySession[session]
 	if !exists {
 		return false
@@ -85,65 +98,104 @@ func (collection *SessionCollection[T]) Remove(session SessionId) bool {
 }
 
 func (collection *SessionCollection[T]) Clear() {
+	collection.mu.Lock()
+	defer collection.mu.Unlock()
+
 	clear(collection.bySession)
 	clear(collection.byUserId)
 	clear(collection.byName)
 }
 
 func (collection *SessionCollection[T]) BySession(session SessionId) (T, bool) {
+	collection.mu.RLock()
+	defer collection.mu.RUnlock()
+
 	client, exists := collection.bySession[session]
 	return client, exists
 }
 
 func (collection *SessionCollection[T]) ById(id int32) iter.Seq[T] {
-	return func(yield func(T) bool) {
-		for _, client := range collection.byUserId[id] {
-			if !yield(client) {
-				return
-			}
-		}
-	}
+	collection.mu.RLock()
+	defer collection.mu.RUnlock()
+
+	return slices.Values(snapshot(collection.byUserId[id]))
 }
 
 func (collection *SessionCollection[T]) ByIdExists(id int32) bool {
+	collection.mu.RLock()
+	defer collection.mu.RUnlock()
+
 	_, ok := collection.byUserId[id]
 	return ok
 }
 
 func (collection *SessionCollection[T]) ByName(name string) iter.Seq[T] {
-	return func(yield func(T) bool) {
-		userId, exists := collection.byName[name]
-		if !exists {
-			return
-		}
+	collection.mu.RLock()
+	defer collection.mu.RUnlock()
 
-		collection.ById(userId)(yield)
+	userId, exists := collection.byName[name]
+	if !exists {
+		return slices.Values[[]T](nil)
 	}
+
+	return slices.Values(snapshot(collection.byUserId[userId]))
 }
 
 func (collection *SessionCollection[T]) ByNameExists(name string) bool {
+	collection.mu.RLock()
+	defer collection.mu.RUnlock()
+
 	_, ok := collection.byName[name]
 	return ok
 }
 
 func (collection *SessionCollection[T]) Iter() iter.Seq[T] {
-	return maps.Values(collection.bySession)
+	collection.mu.RLock()
+	defer collection.mu.RUnlock()
+
+	return slices.Values(snapshot(collection.bySession))
 }
 
 func (collection *SessionCollection[T]) With[E any](skip ...SessionId) iter.Seq[E] {
-	return func(yield func(E) bool) {
-		for session := range collection.Iter() {
-			if slices.Contains(skip, session.Session()) {
-				continue
-			}
+	collection.mu.RLock()
+	defer collection.mu.RUnlock()
 
-			typed, ok := any(session).(E)
-			if !ok {
-				continue
-			}
-			if !yield(typed) {
-				return
-			}
+	return slices.Values(snapshotFunc(collection.bySession, func(sessionId SessionId, session T) (E, bool) {
+		var zero E
+
+		if len(skip) > 0 && slices.Contains(skip, sessionId) {
+			return zero, false
+		}
+
+		typed, ok := any(session).(E)
+		return typed, ok
+	}))
+}
+
+// Helper functions to create snapshots of our maps
+
+func snapshot[K comparable, V any](m map[K]V) []V {
+	if len(m) == 0 {
+		return nil
+	}
+
+	values := make([]V, 0, len(m))
+	for _, value := range m {
+		values = append(values, value)
+	}
+	return values
+}
+
+func snapshotFunc[K comparable, V any, R any](m map[K]V, filter func(K, V) (R, bool)) []R {
+	if len(m) == 0 {
+		return nil
+	}
+
+	values := make([]R, 0, len(m))
+	for key, value := range m {
+		if mapped, ok := filter(key, value); ok {
+			values = append(values, mapped)
 		}
 	}
+	return values
 }
