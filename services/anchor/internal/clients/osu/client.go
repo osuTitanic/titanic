@@ -171,6 +171,18 @@ func (client *OsuClient) OnLoginReceived(
 	client.ReloadRankings(ctx.State.Rankings)
 	client.UpdateGeolocation(client.Info.DisplayCity, ctx.State.Location)
 
+	userPermissions, err := ctx.State.Permissions.Resolve(user.Id)
+	if err != nil {
+		client.Logger.Warn("Login attempt failed", "reason", "failed to resolve permissions", "error", err)
+		client.DeliverError(chio.ServerError)
+		return false
+	}
+	if !userPermissions.Has("bancho.login") {
+		client.Logger.Warn("Login attempt failed", "reason", "missing permission")
+		client.DeliverError(chio.InvalidLogin)
+		return false
+	}
+
 	if client.Info.FriendOnlyDMs == nil {
 		client.Info.FriendOnlyDMs = &user.FriendOnlyDMs
 	}
