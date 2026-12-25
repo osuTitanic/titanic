@@ -379,13 +379,13 @@ func (Name) TableName() string {
 }
 
 type Infringement struct {
-	Id          int        `gorm:"column:id;primaryKey;autoIncrement"`
-	UserId      int        `gorm:"column:user_id"`
-	Time        time.Time  `gorm:"column:time;primaryKey;autoCreateTime"`
-	Action      int        `gorm:"column:action;default:0"`
-	Length      *time.Time `gorm:"column:length"`
-	IsPermanent bool       `gorm:"column:is_permanent;default:false"`
-	Description *string    `gorm:"column:description"`
+	Id          int                          `gorm:"column:id;primaryKey;autoIncrement"`
+	UserId      int                          `gorm:"column:user_id"`
+	Time        time.Time                    `gorm:"column:time;primaryKey;autoCreateTime"`
+	Action      constants.InfringementAction `gorm:"column:action;default:0"`
+	Length      *time.Time                   `gorm:"column:length"`
+	IsPermanent bool                         `gorm:"column:is_permanent;default:false"`
+	Description *string                      `gorm:"column:description"`
 
 	User *User `gorm:"foreignKey:UserId;references:Id"`
 }

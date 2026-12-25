@@ -3,6 +3,7 @@ package repositories
 import (
 	"time"
 
+	"github.com/osuTitanic/titanic/internal/constants"
 	"github.com/osuTitanic/titanic/internal/schemas"
 	"gorm.io/gorm"
 )
@@ -33,7 +34,10 @@ func (r *InfringementRepository) Update(updates *schemas.Infringement, columns .
 
 func (r *InfringementRepository) ById(id int, preload ...string) (*schemas.Infringement, error) {
 	var infringement schemas.Infringement
-	err := Preloaded(r.db, preload).Where("id = ?", id).First(&infringement).Error
+	err := Preloaded(r.db, preload).
+		Where("id = ?", id).
+		First(&infringement).
+		Error
 	if err != nil {
 		return nil, err
 	}
@@ -57,4 +61,18 @@ func (r *InfringementRepository) ManyByUserIdUntil(userId int, until time.Durati
 		Order("time DESC").
 		Find(&infringements).Error
 	return infringements, err
+}
+
+func (r *InfringementRepository) RecentByAction(userId int, action constants.InfringementAction, preload ...string) (*schemas.Infringement, error) {
+	var infringement schemas.Infringement
+	err := Preloaded(r.db, preload).
+		Where("user_id = ?", userId).
+		Where("action = ?", action).
+		Order("id DESC").
+		First(&infringement).
+		Error
+	if err != nil {
+		return nil, err
+	}
+	return &infringement, nil
 }

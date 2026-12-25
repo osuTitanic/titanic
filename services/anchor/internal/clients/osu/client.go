@@ -293,8 +293,12 @@ func (client *OsuClient) DistributeStats(ctx *server.Context) {
 		client.Spectators.BroadcastStats(client)
 	}
 
+	// Broadcast to the clients who need stats from the server directly
 	ctx.Players.BroadcastStats(client)
 }
+
+// Regular `SetStatus` function does not set the client version, hash & string
+// which is why we got `SetStatusFull` that does it instead!
 
 func (client *OsuClient) SetStatusFull(app *state.State) error {
 	action := constants.ClientStatus(client.Action())

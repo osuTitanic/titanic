@@ -10,8 +10,6 @@ import (
 	"github.com/osuTitanic/titanic/services/anchor/internal/server"
 )
 
-// TODO: Change friend-only DMs
-
 const (
 	beatmapInfoMaxItems  = 4500
 	beatmapInfoChunkSize = 100
