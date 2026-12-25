@@ -177,12 +177,24 @@ func (client *OsuClient) OnLoginReceived(
 
 	// TODO: Maintenance mode
 	// TODO: Client verification
-	// TODO: Logout other session
 	// TODO: Tournament client management
 	// TODO: Create missing stats entries
 	// TODO: Multiaccounting checks
 	// TODO: Activity submission
 	// TODO: Store login attempt in db
+
+	// If we have another other session online, we want to kick it out
+	if other, exists := ctx.Players.ByIdPrimary(client.Id()); exists {
+		const otherLoginWarning = "Another player has logged in to your account, from another location." +
+			"Please change your password immediately, if this login was not authorized by you!"
+
+		if cap, ok := bancho.ClientWith[capabilities.Notifications](other); ok {
+			// Send user a warning before logging them out.
+			cap.DeliverError(chio.InvalidLogin, otherLoginWarning)
+		}
+
+		other.Close("Other primary session logged in")
+	}
 
 	// Initialize status in redis
 	if err := client.SetStatusFull(ctx.State); err != nil {
