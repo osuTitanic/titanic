@@ -79,4 +79,5 @@ func init() {
 	RegisterHandler(chio.OsuChannelLeave, handleChannelLeave)
 	RegisterHandler(chio.OsuSendIrcMessage, handleSendMessage)
 	RegisterHandler(chio.OsuSendIrcMessagePrivate, handleSendMessagePrivate)
+	RegisterHandler(chio.OsuSetIrcAwayMessage, handleAwayMessage)
 }
