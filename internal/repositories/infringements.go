@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"math"
 	"time"
 
 	"github.com/osuTitanic/titanic/internal/constants"
@@ -69,4 +70,31 @@ func (r *InfringementRepository) RecentByAction(userId int, action constants.Inf
 		First(&infringement).
 		Error
 	return LookupResult(&infringement, err)
+}
+
+func (r *InfringementRepository) RemainingByAction(userId int, action constants.InfringementAction) (duration time.Duration, err error) {
+	infringement, err := r.RecentByAction(
+		userId,
+		action,
+	)
+	if err != nil {
+		return duration, err
+	}
+	if infringement == nil {
+		return duration, nil
+	}
+
+	if infringement.IsPermanent {
+		return time.Duration(math.MaxInt64), nil
+	}
+	if infringement.Length == nil {
+		return time.Duration(math.MaxInt64), nil
+	}
+
+	remaining := time.Until(*infringement.Length)
+	if remaining <= 0 {
+		return duration, nil
+	}
+
+	return remaining, nil
 }
