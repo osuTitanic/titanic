@@ -37,16 +37,27 @@ func (l *GormLogger) Error(ctx context.Context, msg string, data ...any) {
 }
 
 func (l *GormLogger) Trace(ctx context.Context, begin time.Time, fc func() (string, int64), err error) {
-	elapsed := time.Since(begin)
-	sql, rows := fc()
-	if err == nil {
-		l.logger.Debug("Trace", "elapsed", elapsed, "rows", rows, "sql", sql)
+	level := slog.LevelDebug
+	if err != nil && !errors.Is(err, gormLogger.ErrRecordNotFound) {
+		level = slog.LevelError
+	}
+
+	if !l.logger.Enabled(ctx, level) {
 		return
 	}
 
-	if !errors.Is(err, gormLogger.ErrRecordNotFound) {
-		l.logger.Error("Trace", "error", err, "elapsed", elapsed, "rows", rows, "sql", sql)
-	} else {
-		l.logger.Debug("Trace", "error", err, "elapsed", elapsed, "rows", rows, "sql", sql)
+	elapsed := time.Since(begin)
+	sql, rows := fc()
+
+	attrs := []slog.Attr{
+		slog.Duration("elapsed", elapsed),
+		slog.Int64("rows", rows),
+		slog.String("sql", sql),
 	}
+
+	if err != nil {
+		attrs = append(attrs, slog.Any("error", err))
+	}
+
+	l.logger.LogAttrs(ctx, level, "Trace", attrs...)
 }
