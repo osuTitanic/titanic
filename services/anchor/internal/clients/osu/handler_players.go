@@ -31,6 +31,11 @@ func handleStatusUpdate(ctx *server.Context, client *OsuClient, status chio.User
 }
 
 func handlePresenceRequest(ctx *server.Context, client *OsuClient, ids []int32) error {
+	if len(ids) > 256 {
+		client.Logger.Warn("Client requested more than 256 user presences", "count", len(ids))
+		return nil
+	}
+
 	for _, id := range ids {
 		if player, exists := ctx.Players.ByIdPrimary(id); exists {
 			client.io.WriteUserPresence(client.adapter, client.WithRanking(player))
@@ -45,6 +50,11 @@ func handlePresenceRequestAll(ctx *server.Context, client *OsuClient, _ any) err
 }
 
 func handleStatsRequest(ctx *server.Context, client *OsuClient, ids []int32) error {
+	if len(ids) > 32 {
+		client.Logger.Warn("Client requested more than 32 user stats", "count", len(ids))
+		return nil
+	}
+
 	for _, id := range ids {
 		if client.Id() == id {
 			continue

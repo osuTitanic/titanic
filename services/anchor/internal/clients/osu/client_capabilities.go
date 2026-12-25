@@ -26,6 +26,7 @@ func (client *OsuClient) DeliverUserPresence(users ...models.UserInfo) error {
 			client.WithRanking(users[0]),
 		)
 	} else {
+		// TODO: Limit to 512 user IDs per packet
 		return client.io.WriteUserPresenceBundle(
 			client.adapter,
 			&userInfoList{users, client.WithRanking},
