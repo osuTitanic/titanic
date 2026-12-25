@@ -64,3 +64,9 @@ func (s *TcpServer[C]) Serve(bind string) error {
 		}()
 	}
 }
+
+// TODO: We currently write directly to net.Conn, which could turn out to be
+// 		 a big performance issue, since one slow connection could slow down
+// 		 everything else when doing e.g. broadcasts.
+// 		 Not sure yet how to address this, but I'm sure there's some projects
+// 		 out there that have dealt with this issue already.

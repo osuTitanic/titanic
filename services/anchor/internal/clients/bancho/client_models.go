@@ -51,6 +51,7 @@ func (client *ClientBase) Permissions() (permissions uint8) {
 		}
 		permissions |= uint8(*group.Group.BanchoPermissions)
 	}
+	// TODO: Cache the result of this
 	return permissions
 }
 
@@ -63,6 +64,7 @@ func (client *ClientBase) Country() string {
 }
 
 func (client *ClientBase) CountryIndex() uint8 {
+	// TODO: Cache the result of this
 	return uint8(constants.GetCountryIndexFromCode(client.Country()))
 }
 

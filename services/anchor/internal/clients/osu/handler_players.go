@@ -102,7 +102,9 @@ func handleFriendAdd(ctx *server.Context, client *OsuClient, targetId int32) err
 	}
 
 	client.Logger.Info("Added friend", "target", targetId)
+
 	// TODO: Broadcast activity
+	// TODO: Avoid reloading the entire user object, and only reload relationships
 
 	client.Reload(ctx.State)
 	client.io.WriteFriendsList(client.adapter, client.FriendIds())
@@ -133,7 +135,9 @@ func handleFriendRemove(ctx *server.Context, client *OsuClient, targetId int32) 
 	}
 
 	client.Logger.Info("Removed friend", "target", targetId)
+
 	// TODO: Broadcast activity
+	// TODO: Avoid reloading the entire user object, and only reload relationships
 
 	client.Reload(ctx.State)
 	client.io.WriteFriendsList(client.adapter, client.FriendIds())

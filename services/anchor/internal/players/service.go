@@ -19,6 +19,8 @@ type PlayerService struct {
 	logger    *slog.Logger
 }
 
+// TODO: Perhaps store primaries as map[int32]bancho.Client to avoid an extra lookup
+
 func NewPlayerService() *PlayerService {
 	return &PlayerService{
 		sessions:  bancho.NewSessionCollection[bancho.Client](),
@@ -149,6 +151,8 @@ func (service *PlayerService) BroadcastStats(target models.UserInfo) {
 	for user := range service.With[capabilities.Stats]() {
 		user.DeliverStats(target)
 	}
+	// TODO: Create a smaller subset of users who are required to receive stats
+	// 	     Since not all clients need to receive stats, it's redundant to iterate over all players
 }
 
 func (service *PlayerService) broadcastPresence(target models.UserInfo) {
