@@ -48,6 +48,7 @@ func initializeChatService(app *state.State, bot bancho.Client) (*chat.ChatServi
 		}
 		// Channels like #osu & #announce should be automatically joined upon login
 		instance.SetAutojoin(slices.Contains(app.Config.AutojoinChannels, instance.Name()))
+		instance.Add(bot)
 	}
 	return chat, nil
 }
