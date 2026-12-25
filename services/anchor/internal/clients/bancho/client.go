@@ -24,6 +24,9 @@ type Client interface {
 	models.UserStatus
 	models.UserStats
 
+	// AwayMessage returns the current /away message that the user has set, empty if unset
+	AwayMessage() string
+
 	// SetRanking sets the preferred ranking type that the user wants to see in-game
 	SetRanking(constants.RankingType)
 

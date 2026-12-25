@@ -39,5 +39,4 @@ type UserStatus interface {
 	BeatmapChecksum() string
 	BeatmapId() int32
 	UpdateStats() bool
-	AwayMessage() string
 }
