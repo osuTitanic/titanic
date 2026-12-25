@@ -18,7 +18,6 @@ func HandleConnection(adapter io.ReadWriteCloser, protocol server.ProtocolType, 
 		Protocol:       protocol,
 	}
 	client.adapter = adapter
-	defer client.adapter.Close()
 	defer client.close(ctx)
 
 	scanner := bufio.NewScanner(adapter)

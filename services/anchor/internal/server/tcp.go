@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log/slog"
 	"net"
+	"strings"
 )
 
 type TcpServer[C any] struct {
@@ -54,7 +55,12 @@ func (s *TcpServer[C]) Serve(bind string) error {
 		//		 No idea if that is more efficient. Would have to benchmark.
 		go func() {
 			defer conn.Close()
-			s.handler(conn, ProtocolTypeTcp, conn.RemoteAddr().String(), s.contextFactory())
+
+			// <ip>:<port> -> <ip>
+			identifier, _, _ := strings.Cut(conn.RemoteAddr().String(), ":")
+
+			// Run connection handler
+			s.handler(conn, ProtocolTypeTcp, identifier, s.contextFactory())
 		}()
 	}
 }
