@@ -38,10 +38,7 @@ func (r *InfringementRepository) ById(id int, preload ...string) (*schemas.Infri
 		Where("id = ?", id).
 		First(&infringement).
 		Error
-	if err != nil {
-		return nil, err
-	}
-	return &infringement, nil
+	return LookupResult(&infringement, err)
 }
 
 func (r *InfringementRepository) ManyByUserId(userId int, preload ...string) ([]*schemas.Infringement, error) {
@@ -71,8 +68,5 @@ func (r *InfringementRepository) RecentByAction(userId int, action constants.Inf
 		Order("id DESC").
 		First(&infringement).
 		Error
-	if err != nil {
-		return nil, err
-	}
-	return &infringement, nil
+	return LookupResult(&infringement, err)
 }
