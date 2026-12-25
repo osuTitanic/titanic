@@ -37,6 +37,13 @@ func handleErrorReport(_ *server.Context, client *OsuClient, report string) erro
 	return nil
 }
 
+func handleFriendOnlyDMsToggle(ctx *server.Context, client *OsuClient, enabled bool) error {
+	client.Logger.Info("Toggled friend-only DMs", "enabled", enabled)
+	client.Info.FriendOnlyDMs = &enabled
+	// TODO: Update state in DB
+	return nil
+}
+
 func handleBeatmapInfo(ctx *server.Context, client *OsuClient, request models.BeatmapInfoRequest) error {
 	totalMaps := request.FilenameCount() + request.IdCount()
 	if totalMaps <= 0 {
@@ -116,6 +123,7 @@ func init() {
 	RegisterHandler(chio.OsuPong, handlePong)
 	RegisterHandler(chio.OsuExit, handleExit)
 	RegisterHandler(chio.OsuErrorReport, handleErrorReport)
+	RegisterHandler(chio.OsuChangeFriendOnlyDMs, handleFriendOnlyDMsToggle)
 	RegisterHandler(chio.OsuBeatmapInfoRequest, handleBeatmapInfo)
 }
 
