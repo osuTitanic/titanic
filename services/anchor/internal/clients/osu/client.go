@@ -171,13 +171,13 @@ func (client *OsuClient) OnLoginReceived(
 	client.ReloadRankings(ctx.State.Rankings)
 	client.UpdateGeolocation(client.Info.DisplayCity, ctx.State.Location)
 
-	userPermissions, err := ctx.State.Permissions.Resolve(user.Id)
+	permissions, err := ctx.State.Permissions.Resolve(user.Id)
 	if err != nil {
 		client.Logger.Warn("Login attempt failed", "reason", "failed to resolve permissions", "error", err)
 		client.DeliverError(chio.ServerError)
 		return false
 	}
-	if !userPermissions.Has("bancho.login") {
+	if !permissions.Has("bancho.login") {
 		client.Logger.Warn("Login attempt failed", "reason", "missing permission")
 		client.DeliverError(chio.InvalidLogin)
 		return false
@@ -187,13 +187,26 @@ func (client *OsuClient) OnLoginReceived(
 		client.Info.FriendOnlyDMs = &user.FriendOnlyDMs
 	}
 
-	// TODO: Maintenance mode
 	// TODO: Client verification
 	// TODO: Tournament client management
 	// TODO: Create missing stats entries
 	// TODO: Multiaccounting checks
 	// TODO: Activity submission
 	// TODO: Store login attempt in db
+
+	if ctx.State.Config.BanchoMaintenance {
+		const maintenanceWarning = "Bancho is currently in maintenance mode. Please check back later!"
+		const maintenanceWarningStaff = "Bancho is currently in maintenance mode. Type !system maintenance off to disable it."
+
+		if !permissions.IsModerator() {
+			client.Logger.Warn("Login attempt failed", "reason", "maintenance")
+			client.DeliverError(chio.ServerError, maintenanceWarning)
+			return false
+		}
+
+		// Inform staff about maintenance mode
+		client.DeliverAnnouncement(maintenanceWarningStaff)
+	}
 
 	// If we have another other session online, we want to kick it out
 	if other, exists := ctx.Players.ByIdPrimary(client.Id()); exists {
