@@ -64,6 +64,7 @@ type ClientBase struct {
 	statusMode            constants.Mode
 	statusBeatmapChecksum string
 	statusBeatmapId       int32
+	statusAwayMessage     string
 }
 
 func (client *ClientBase) Close(reason string) error {
@@ -166,6 +167,10 @@ func (client *ClientBase) SetStatus(status models.UserStatus, app *state.State) 
 		BeatmapChecksum: client.BeatmapChecksum(),
 		BeatmapId:       int(client.BeatmapId()),
 	})
+}
+
+func (client *ClientBase) SetAwayMessage(msg string) {
+	client.statusAwayMessage = msg
 }
 
 func (client *ClientBase) ClearStatus(app *state.State) error {

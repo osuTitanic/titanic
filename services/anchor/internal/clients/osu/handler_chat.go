@@ -64,7 +64,15 @@ func handleSendMessagePrivate(ctx *server.Context, client *OsuClient, message mo
 	return nil
 }
 
-// TODO: Away message
+func handleAwayMessage(_ *server.Context, client *OsuClient, message models.Message) error {
+	client.SetAwayMessage(message.Content())
+	// TODO: Send BanchoBot messages
+	// 		 "You have been marked as being away: <message>"
+	// 		 "You are no longer marked as being away"
+
+	// TODO: Add way of tracking who we sent the away message to
+	return nil
+}
 
 func init() {
 	RegisterHandler(chio.OsuChannelJoin, handleChannelJoin)

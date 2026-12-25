@@ -182,3 +182,7 @@ func (client *ClientBase) UpdateStats() bool {
 	// 		 user has received that update. we'll see if that will work.
 	return false
 }
+
+func (client *ClientBase) AwayMessage() string {
+	return client.statusAwayMessage
+}
