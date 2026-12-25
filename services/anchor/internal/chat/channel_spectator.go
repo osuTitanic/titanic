@@ -37,11 +37,6 @@ func NewSpectatorChannel(host SpectatorHost) *SpectatorChannel {
 	}
 }
 
-func (channel *SpectatorChannel) SetHost(host SpectatorHost) {
-	channel.RemoveAll()
-	channel.Host = host
-}
-
 func (channel *SpectatorChannel) Add(client bancho.Client) bool {
 	if success := channel.Channel.Add(client); success {
 		channel.broadcastSpectatorJoined(client)

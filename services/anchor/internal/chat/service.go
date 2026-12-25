@@ -3,7 +3,8 @@ package chat
 import (
 	"iter"
 	"log/slog"
-	"maps"
+	"slices"
+	"sync"
 
 	"github.com/osuTitanic/titanic/internal/schemas"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
@@ -13,6 +14,8 @@ import (
 )
 
 type ChatService struct {
+	mu sync.RWMutex
+
 	channels          map[string]*Channel
 	spectatorChannels map[int32]*SpectatorChannel
 	// multiplayerChannels map[int32]*MultiplayerChannel
@@ -31,12 +34,15 @@ func NewChatService() *ChatService {
 /* Regular Channels */
 
 func (service *ChatService) CreateChannel(schema *schemas.Channel, owner models.UserInfo) (*Channel, bool) {
+	service.mu.Lock()
+	defer service.mu.Unlock()
+
 	if _, exists := service.channels[schema.Name]; exists {
 		return nil, false
 	}
 
 	channel := NewChannel(schema, owner)
-	if success := service.RegisterChannel(channel); !success {
+	if success := service.registerChannel(channel); !success {
 		return nil, false
 	}
 
@@ -45,6 +51,13 @@ func (service *ChatService) CreateChannel(schema *schemas.Channel, owner models.
 }
 
 func (service *ChatService) RegisterChannel(channel *Channel) bool {
+	service.mu.Lock()
+	defer service.mu.Unlock()
+
+	return service.registerChannel(channel)
+}
+
+func (service *ChatService) registerChannel(channel *Channel) bool {
 	if _, exists := service.channels[channel.name]; exists {
 		return false
 	}
@@ -54,65 +67,95 @@ func (service *ChatService) RegisterChannel(channel *Channel) bool {
 }
 
 func (service *ChatService) GetChannel(name string) *Channel {
+	service.mu.RLock()
+	defer service.mu.RUnlock()
+
 	return service.channels[name]
 }
 
 func (service *ChatService) GetChannels() iter.Seq[*Channel] {
-	return maps.Values(service.channels)
+	service.mu.RLock()
+	defer service.mu.RUnlock()
+
+	return slices.Values(snapshot(service.channels))
 }
 
 func (service *ChatService) RemoveChannel(name string) bool {
+	service.mu.Lock()
 	channel, exists := service.channels[name]
 	if !exists {
+		service.mu.Unlock()
 		return false
 	}
-	channel.RemoveAll() // <- kick all users out
 
 	delete(service.channels, name)
+	service.mu.Unlock()
+
+	channel.RemoveAll() // <- kick all users out
 	return true
 }
 
 /* Spectator Channels */
 
 func (service *ChatService) CreateSpectatorChannel(host SpectatorHost) (*SpectatorChannel, bool) {
-	if channel, exists := service.spectatorChannels[host.Id()]; exists {
-		channel.SetHost(host)
-		return channel, true
-	}
-
 	spec := NewSpectatorChannel(host)
-	if success := service.RegisterSpectatorChannel(spec); !success {
-		return nil, false
+
+	service.mu.Lock()
+	old := service.spectatorChannels[host.Id()]
+	service.spectatorChannels[host.Id()] = spec
+	service.mu.Unlock()
+
+	if old != nil {
+		old.RemoveAll()
 	}
 
+	service.logger.Info("Channel registered", "name", spec.name)
 	return spec, true
 }
 
 func (service *ChatService) RegisterSpectatorChannel(channel *SpectatorChannel) bool {
+	service.mu.Lock()
+	defer service.mu.Unlock()
+
+	return service.registerSpectatorChannel(channel)
+}
+
+func (service *ChatService) registerSpectatorChannel(channel *SpectatorChannel) bool {
 	if _, exists := service.spectatorChannels[channel.Host.Id()]; exists {
 		return false
 	}
+
 	service.spectatorChannels[channel.Host.Id()] = channel
 	service.logger.Info("Channel registered", "name", channel.name)
 	return true
 }
 
 func (service *ChatService) GetSpectatorChannel(hostId int32) *SpectatorChannel {
+	service.mu.RLock()
+	defer service.mu.RUnlock()
+
 	return service.spectatorChannels[hostId]
 }
 
 func (service *ChatService) GetSpectatorChannels() iter.Seq[*SpectatorChannel] {
-	return maps.Values(service.spectatorChannels)
+	service.mu.RLock()
+	defer service.mu.RUnlock()
+
+	return slices.Values(snapshot(service.spectatorChannels))
 }
 
 func (service *ChatService) RemoveSpectatorChannel(hostId int32) bool {
+	service.mu.Lock()
 	channel, exists := service.spectatorChannels[hostId]
 	if !exists {
+		service.mu.Unlock()
 		return false
 	}
-	channel.RemoveAll() // <- kick all users out
 
 	delete(service.spectatorChannels, hostId)
+	service.mu.Unlock()
+
+	channel.RemoveAll() // <- kick all users out
 	return true
 }
 
@@ -120,11 +163,19 @@ func (service *ChatService) RemoveClient(client bancho.Client) {
 	for channel := range service.GetChannels() {
 		channel.Remove(client, true)
 	}
-	for channel := range service.GetSpectatorChannels() {
-		if channel.Host.Session() != client.Session() {
-			continue
-		}
-		service.RemoveSpectatorChannel(channel.Host.Id())
+
+	service.mu.Lock()
+	spec, exists := service.spectatorChannels[client.Id()]
+
+	// Check if the client we just removed was the host of a spectator channel
+	removeChannel := exists && spec.Host.Session() == client.Session()
+	if removeChannel {
+		delete(service.spectatorChannels, client.Id())
+	}
+	service.mu.Unlock()
+
+	if removeChannel {
+		spec.RemoveAll()
 	}
 }
 
@@ -157,4 +208,19 @@ func (service *ChatService) HandlePrivateMessage(sender bancho.Client, message m
 		}
 		cap.DeliverMessage(message)
 	}
+}
+
+// Same function as in SessionCollection
+// Maybe we should make them shared?
+
+func snapshot[K comparable, V any](m map[K]V) []V {
+	if len(m) == 0 {
+		return nil
+	}
+
+	values := make([]V, 0, len(m))
+	for _, value := range m {
+		values = append(values, value)
+	}
+	return values
 }
