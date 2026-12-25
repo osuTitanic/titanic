@@ -5,12 +5,14 @@ import (
 	"context"
 	"io"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/Lekuruu/chio-go"
 	"github.com/osuTitanic/titanic/internal/authentication"
 	internal "github.com/osuTitanic/titanic/internal/bancho"
 	"github.com/osuTitanic/titanic/internal/constants"
+	"github.com/osuTitanic/titanic/internal/schemas"
 	"github.com/osuTitanic/titanic/internal/state"
 	"github.com/osuTitanic/titanic/services/anchor/internal/chat"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
@@ -186,9 +188,11 @@ func (client *OsuClient) OnLoginReceived(
 	client.ReloadRankings(ctx.State.Rankings)
 	client.UpdateGeolocation(client.Info.DisplayCity, ctx.State.Location)
 
+	client.EnsureCountry(user, ctx.State)
+	client.EnsureStats(user, ctx.State)
+
 	// TODO: Client verification
 	// TODO: Tournament client management
-	// TODO: Create missing stats entries
 	// TODO: Multiaccounting checks
 	// TODO: Activity submission
 	// TODO: Store login attempt in db
@@ -283,6 +287,27 @@ func (client *OsuClient) OnPacketReceived(packet *chio.BanchoPacket, ctx *server
 /*
  * Misc
  */
+
+func (client *OsuClient) EnsureCountry(user *schemas.User, app *state.State) error {
+	if strings.ToUpper(user.Country) != "XX" {
+		return nil
+	}
+	if client.Country() == "XX" {
+		client.Logger.Warn("Failed to populate country", "reason", "geolocation not initialized")
+		return nil
+	}
+
+	app.Rankings.RemoveFromCountry(user.Id, user.Country)
+	user.Country = client.Country()
+
+	_, err := app.Users.Update(user, "country")
+	return err
+}
+
+func (client *OsuClient) EnsureStats(user *schemas.User, app *state.State) error {
+	// TODO
+	return nil
+}
 
 func (client *OsuClient) DistributeStats(ctx *server.Context) {
 	// Deliver to ourselves first
