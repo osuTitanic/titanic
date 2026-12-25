@@ -2,6 +2,7 @@ package bancho
 
 import (
 	"math"
+	"strings"
 	"time"
 
 	"github.com/osuTitanic/titanic/internal/location"
@@ -16,7 +17,7 @@ func (client *ClientBase) UpdateGeolocation(showCity bool, provider location.Pro
 	// TODO: Not sure if this works yet. The client provides it on login so we don't really have to do this.
 	// client.timezone = timezoneOffset(geo.Timezone)
 
-	client.country = geo.CountryCode
+	client.country = strings.ToUpper(geo.CountryCode)
 	client.city = ""
 
 	coarseLat, coarseLon := coarseLocation(geo.Latitude, geo.Longitude)
