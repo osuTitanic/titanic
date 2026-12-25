@@ -46,13 +46,14 @@ func main() {
 	players := initializePlayerService()
 	players.Add(bot)
 
+	context := &server.Context{
+		State:   app,
+		Bot:     bot,
+		Chat:    chat,
+		Players: players,
+	}
 	contextFactory := func() *server.Context {
-		return &server.Context{
-			State:   app,
-			Bot:     bot,
-			Chat:    chat,
-			Players: players,
-		}
+		return context
 	}
 
 	taskScheduler := tasks.Dispatch(contextFactory())
