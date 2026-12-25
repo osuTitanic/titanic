@@ -208,7 +208,7 @@ func (client *OsuClient) OnLoginReceived(
 		client.DeliverAnnouncement(maintenanceWarningStaff)
 	}
 
-	// If we have another other session online, we want to kick it out
+	// If we have another primary session online, we want to kick it out
 	if other, exists := ctx.Players.ByIdPrimary(client.Id()); exists {
 		const otherLoginWarning = "Another player has logged in to your account, from another location." +
 			"Please change your password immediately, if this login was not authorized by you!"
