@@ -5,6 +5,8 @@ import (
 	"log/slog"
 	"net"
 	"strings"
+
+	"github.com/osuTitanic/titanic/services/anchor/internal/server/queue"
 )
 
 type TcpServer[C any] struct {
@@ -51,22 +53,15 @@ func (s *TcpServer[C]) Serve(bind string) error {
 			continue
 		}
 
-		// TODO: Allow each server to use a shared worker pool.
-		//		 No idea if that is more efficient. Would have to benchmark.
 		go func() {
-			defer conn.Close()
+			adapter := queue.NewTcpAdapter(conn)
+			defer adapter.Close()
 
 			// <ip>:<port> -> <ip>
 			identifier, _, _ := strings.Cut(conn.RemoteAddr().String(), ":")
 
 			// Run connection handler
-			s.handler(conn, ProtocolTypeTcp, identifier, s.contextFactory())
+			s.handler(adapter, ProtocolTypeTcp, identifier, s.contextFactory())
 		}()
 	}
 }
-
-// TODO: We currently write directly to net.Conn, which could turn out to be
-// 		 a big performance issue, since one slow connection could slow down
-// 		 everything else when doing e.g. broadcasts.
-// 		 Not sure yet how to address this, but I'm sure there's some projects
-// 		 out there that have dealt with this issue already.
