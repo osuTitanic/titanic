@@ -23,9 +23,10 @@ func initializeBanchoBot(app *state.State) (bancho.Client, error) {
 		return nil, err
 	}
 
-	banchoBot := &bancho.ClientBase{}
+	banchoBot := &bancho.ClientBase{Identifier: "127.0.0.1"}
 	banchoBot.SetUser(banchoBotUser, banchoBotUser.PreferredMode)
 	banchoBot.ReloadRankings(app.Rankings)
+	banchoBot.UpdateGeolocation(false, app.Location)
 	return banchoBot, nil
 }
 
