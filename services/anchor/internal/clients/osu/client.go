@@ -153,8 +153,9 @@ func (client *OsuClient) OnLoginReceived(
 		client.DeliverError(chio.InvalidLogin)
 		return false
 	}
+	client.SetUser(user, user.PreferredMode)
 
-	if user.Restricted {
+	if client.Restricted(ctx.State) {
 		client.Logger.Warn("Login attempt failed", "reason", "restricted")
 		client.DeliverError(chio.UserBanned)
 		return false
@@ -164,12 +165,6 @@ func (client *OsuClient) OnLoginReceived(
 		client.DeliverError(chio.UserInactive)
 		return false
 	}
-	// TODO: Check if restriction has expired
-
-	client.SetUser(user, user.PreferredMode)
-	client.SetRanking(user.PreferredRanking)
-	client.ReloadRankings(ctx.State.Rankings)
-	client.UpdateGeolocation(client.Info.DisplayCity, ctx.State.Location)
 
 	permissions, err := ctx.State.Permissions.Resolve(user.Id)
 	if err != nil {
@@ -186,6 +181,10 @@ func (client *OsuClient) OnLoginReceived(
 	if client.Info.FriendOnlyDMs == nil {
 		client.Info.FriendOnlyDMs = &user.FriendOnlyDMs
 	}
+
+	client.SetRanking(user.PreferredRanking)
+	client.ReloadRankings(ctx.State.Rankings)
+	client.UpdateGeolocation(client.Info.DisplayCity, ctx.State.Location)
 
 	// TODO: Client verification
 	// TODO: Tournament client management
@@ -263,9 +262,11 @@ func (client *OsuClient) OnLoginSuccess(ctx *server.Context) {
 	}
 	client.io.WriteChannelInfoComplete(client.adapter)
 
-	// TODO: deliver remaining silence duration
-	// TODO: deliver all players that are in lobby
+	if client.Silenced() {
+		client.io.WriteSilenceInfo(client.adapter, int32(client.SilenceRemaining().Seconds()))
+	}
 
+	// TODO: deliver all players that are in lobby
 	// TODO: deliver all ref matches
 }
 
