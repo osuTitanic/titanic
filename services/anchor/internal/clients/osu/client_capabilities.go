@@ -4,7 +4,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/Lekuruu/chio-go"
+	"github.com/osuTitanic/titanic/services/anchor/internal/clients/capabilities"
 	"github.com/osuTitanic/titanic/services/anchor/internal/models"
 	"github.com/osuTitanic/titanic/services/anchor/internal/server"
 )
@@ -53,9 +53,8 @@ func (client *OsuClient) DeliverStatsForced(users ...models.UserInfo) error {
 	return nil
 }
 
-func (client *OsuClient) DeliverUserOffline(user models.UserInfo) error {
-	// TODO: introduce our own enum for quit state or add one to chio
-	return client.io.WriteUserQuit(client.adapter, client.WithRanking(user), chio.QuitStateGone)
+func (client *OsuClient) DeliverUserOffline(user models.UserInfo, state capabilities.QuitState) error {
+	return client.io.WriteUserQuit(client.adapter, client.WithRanking(user), uint8(state))
 }
 
 func (client *OsuClient) DeliverFriends(users ...models.UserInfo) error {
