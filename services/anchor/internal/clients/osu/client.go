@@ -3,6 +3,7 @@ package osu
 import (
 	"cmp"
 	"context"
+	"errors"
 	"io"
 	"slices"
 	"strings"
@@ -188,8 +189,14 @@ func (client *OsuClient) OnLoginReceived(
 	client.ReloadRankings(ctx.State.Rankings)
 	client.UpdateGeolocation(client.Info.DisplayCity, ctx.State.Location)
 
-	client.EnsureCountry(user, ctx.State)
-	client.EnsureStats(user, ctx.State)
+	if err := client.EnsureCountry(user, ctx.State); err != nil {
+		client.Logger.Warn("Failed to populate country", "error", err)
+	}
+	if err := client.EnsureStats(user, ctx.State); err != nil {
+		client.Logger.Warn("Failed to populate stats", "error", err)
+		client.DeliverError(chio.ServerError)
+		return false // can't continue without any stats!
+	}
 
 	// TODO: Client verification
 	// TODO: Tournament client management
@@ -293,8 +300,7 @@ func (client *OsuClient) EnsureCountry(user *schemas.User, app *state.State) err
 		return nil
 	}
 	if client.Country() == "XX" {
-		client.Logger.Warn("Failed to populate country", "reason", "geolocation not initialized")
-		return nil
+		return errors.New("geolocation not initialized")
 	}
 
 	app.Rankings.RemoveFromCountry(user.Id, user.Country)
@@ -305,7 +311,22 @@ func (client *OsuClient) EnsureCountry(user *schemas.User, app *state.State) err
 }
 
 func (client *OsuClient) EnsureStats(user *schemas.User, app *state.State) error {
-	// TODO
+	if len(user.Stats) == constants.ModeCount {
+		return nil
+	}
+	if len(user.Stats) > constants.ModeCount {
+		return errors.New("too many stats?") // ¯\_(ツ)_/¯
+	}
+
+	for _, requiredMode := range constants.Modes {
+		stats := &schemas.Stats{
+			UserId: user.Id,
+			Mode:   requiredMode,
+		}
+		if err := app.Stats.Create(stats); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
