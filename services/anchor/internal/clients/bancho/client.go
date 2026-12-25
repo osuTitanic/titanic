@@ -3,6 +3,7 @@ package bancho
 import (
 	"context"
 	"log/slog"
+	"sync/atomic"
 
 	internal "github.com/osuTitanic/titanic/internal/bancho"
 	"github.com/osuTitanic/titanic/internal/constants"
@@ -48,12 +49,12 @@ type ClientBase struct {
 	Identifier string
 	Logger     *slog.Logger
 
-	sessionId SessionId
+	sessionId atomic.Uint64
 	user      *schemas.User
 	stats     [constants.ModeCount]*schemas.Stats
 
 	ranking  constants.RankingType
-	rankings map[constants.RankingType]int
+	rankings atomic.Pointer[map[constants.RankingType]int]
 
 	timezone  int8
 	country   string // 2-letter country code
@@ -114,7 +115,7 @@ func (client *ClientBase) ReloadRankings(service *rankings.RankingsService) erro
 		return err
 	}
 
-	client.rankings = map[constants.RankingType]int{
+	rankings := map[constants.RankingType]int{
 		constants.RankingTypeGlobal:      values[0],
 		constants.RankingTypePerformance: values[0],
 		constants.RankingTypeCountry:     values[1],
@@ -124,6 +125,7 @@ func (client *ClientBase) ReloadRankings(service *rankings.RankingsService) erro
 		constants.RankingTypeClears:      values[5],
 		constants.RankingTypeLeader:      values[6],
 	}
+	client.rankings.Store(&rankings)
 	return nil
 }
 

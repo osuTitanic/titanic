@@ -24,10 +24,16 @@ func (client *ClientBase) Name() string {
 }
 
 func (client *ClientBase) Session() SessionId {
-	if client.sessionId == 0 {
-		client.sessionId = NewSessionId()
+	if id := client.sessionId.Load(); id != 0 {
+		return SessionId(id)
 	}
-	return client.sessionId
+
+	next := uint64(NewSessionId())
+	if client.sessionId.CompareAndSwap(0, next) {
+		return SessionId(next)
+	}
+
+	return SessionId(client.sessionId.Load())
 }
 
 /*
@@ -87,7 +93,12 @@ func (client *ClientBase) CurrentStats() *schemas.Stats {
 }
 
 func (client *ClientBase) RankFor(ranking constants.RankingType) int32 {
-	if rank, ok := client.rankings[ranking]; ok {
+	rankings := client.rankings.Load()
+	if rankings == nil {
+		return 0
+	}
+
+	if rank, ok := (*rankings)[ranking]; ok {
 		return int32(rank)
 	}
 	return 0
