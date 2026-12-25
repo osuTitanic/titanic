@@ -63,7 +63,7 @@ func handleBeatmapInfo(ctx *server.Context, client *OsuClient, request chio.Beat
 		ids[i] = int(request.Id(i))
 	}
 
-	var reply []chio.BeatmapInfo
+	reply := make([]chio.BeatmapInfo, 0, len(filenames)+len(ids))
 
 	userId := int(client.Id())
 	offset := 0
