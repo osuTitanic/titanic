@@ -17,6 +17,8 @@ github.com/Lekuruu/bbgo v0.0.0-20260921170824-78e5ddece2f6 h1:hdExuPNu2b8E20Vb4w
 github.com/Lekuruu/bbgo v0.0.0-20260921170824-78e5ddece2f6/go.mod h1:BRKU1vxbnPtJBr+gGHQONX0DF7QwiFVCQstnQ0TC3d8=
 github.com/Lekuruu/chio-go v0.1.1 h1:IWECmbqKaUCg7jU+/DR9S2RWHLBlcxQHyK38HQmT3lc=
 github.com/Lekuruu/chio-go v0.1.1/go.mod h1:L3aXAkDpBJo+5kxRB6HkFrS8FMPWspJFhXOaWXUmAxs=
+github.com/Lekuruu/chio-go v0.1.2 h1:kQauI67/eBqO+X09RGNrwgEjhKZdJPq7bC+IFVznb1Y=
+github.com/Lekuruu/chio-go v0.1.2/go.mod h1:L3aXAkDpBJo+5kxRB6HkFrS8FMPWspJFhXOaWXUmAxs=
 github.com/Lekuruu/ffmpeg-go v0.0.0-20251103082554-f0200a557735 h1:AwbABgwDVM0koi2RBrNC1/YVSGkgEsROlmpg1wQaAMQ=
 github.com/Lekuruu/ffmpeg-go v0.0.0-20251103082554-f0200a557735/go.mod h1:rUO3pVDrDhmuYLR+TrHig7IadSJwO4he5Q9904z5Mnc=
 github.com/Lekuruu/gosu v0.0.0-20261019131924-dca450763678 h1:wUHO4iciwXoEfXmd2UHeyqKtA+d7Je0/dDXHwbv4SBs=
