@@ -64,7 +64,11 @@ func main() {
 		osu.HandleStreamingConnection,
 		contextFactory,
 	)
-
+	osuHttp := server.NewHttpServer(
+		"OsuHttpServer",
+		osu.HandlePollingConnection,
+		contextFactory,
+	)
 	wg := new(errgroup.Group)
 
 	for _, port := range app.Config.BanchoTcpPorts {
@@ -73,6 +77,11 @@ func main() {
 			return osuTcp.Serve(bind)
 		})
 	}
+
+	wg.Go(func() error {
+		bind := fmt.Sprintf(":%d", app.Config.BanchoHttpPort)
+		return osuHttp.Serve(bind)
+	})
 
 	if err := wg.Wait(); err != nil {
 		slog.Error("Failed to start server", "err", err)

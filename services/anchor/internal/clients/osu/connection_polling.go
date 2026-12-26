@@ -67,12 +67,7 @@ func onRequest(ctx *server.Context) {
 	base, exists := ctx.Players.BySession(ctx.SessionId)
 	client, ok := base.(*OsuClient)
 
-	adapterMismatch := exists && ok && client.adapter != ctx.Adapter
-	if adapterMismatch {
-		client.Close("Session adapter closed")
-	}
-
-	if !exists || !ok || adapterMismatch {
+	if !exists || !ok {
 		defaultOsuClient.WriteRestart(ctx.Adapter, 0) // <- tell client to reconnect immediately
 		ctx.Adapter.Close()
 		return
