@@ -8,8 +8,8 @@ import (
 	"time"
 )
 
-// TcpAdapter combines a net.Conn with a Queue and a dedicated writer goroutine.
-type TcpAdapter struct {
+// StreamingAdapter combines a net.Conn with a Queue and a dedicated writer goroutine.
+type StreamingAdapter struct {
 	conn  net.Conn
 	queue *Queue
 
@@ -19,8 +19,8 @@ type TcpAdapter struct {
 	done      chan struct{}
 }
 
-func NewTcpAdapter(conn net.Conn) *TcpAdapter {
-	adapter := &TcpAdapter{
+func NewStreamingAdapter(conn net.Conn) *StreamingAdapter {
+	adapter := &StreamingAdapter{
 		conn:  conn,
 		queue: New(queueCapacity),
 		done:  make(chan struct{}),
@@ -29,7 +29,7 @@ func NewTcpAdapter(conn net.Conn) *TcpAdapter {
 	return adapter
 }
 
-func (adapter *TcpAdapter) Read(p []byte) (int, error) {
+func (adapter *StreamingAdapter) Read(p []byte) (int, error) {
 	if adapter.closed.Load() {
 		return 0, net.ErrClosed
 	}
@@ -41,7 +41,7 @@ func (adapter *TcpAdapter) Read(p []byte) (int, error) {
 	return n, err
 }
 
-func (adapter *TcpAdapter) Write(p []byte) (int, error) {
+func (adapter *StreamingAdapter) Write(p []byte) (int, error) {
 	if adapter.closed.Load() {
 		return 0, net.ErrClosed
 	}
@@ -62,7 +62,7 @@ func (adapter *TcpAdapter) Write(p []byte) (int, error) {
 	return n, nil
 }
 
-func (adapter *TcpAdapter) Close() error {
+func (adapter *StreamingAdapter) Close() error {
 	adapter.closeOnce.Do(func() {
 		adapter.closed.Store(true)
 		adapter.queue.CloseGraceful()
@@ -73,7 +73,7 @@ func (adapter *TcpAdapter) Close() error {
 }
 
 // abort nukes the connection immediately without waiting to flush queued data
-func (adapter *TcpAdapter) abort() {
+func (adapter *StreamingAdapter) abort() {
 	adapter.abortOnce.Do(func() {
 		adapter.closed.Store(true)
 		adapter.queue.Close()
@@ -81,7 +81,7 @@ func (adapter *TcpAdapter) abort() {
 	})
 }
 
-func (adapter *TcpAdapter) worker() {
+func (adapter *StreamingAdapter) worker() {
 	defer func() {
 		adapter.queue.Close()
 		adapter.conn.Close()
@@ -110,7 +110,7 @@ func (adapter *TcpAdapter) worker() {
 	}
 }
 
-func (adapter *TcpAdapter) flush(buffers net.Buffers) error {
+func (adapter *StreamingAdapter) flush(buffers net.Buffers) error {
 	timeout := writeTimeout
 
 	if adapter.closed.Load() {

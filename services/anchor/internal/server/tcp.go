@@ -54,7 +54,7 @@ func (s *TcpServer) Serve(bind string) error {
 		}
 
 		go func() {
-			adapter := queue.NewTcpAdapter(conn)
+			adapter := queue.NewStreamingAdapter(conn)
 			defer adapter.Close()
 
 			// <ip>:<port> -> <ip>
