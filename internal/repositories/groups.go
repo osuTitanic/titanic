@@ -3,6 +3,7 @@ package repositories
 import (
 	"github.com/osuTitanic/titanic/internal/schemas"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type GroupRepository struct {
@@ -68,6 +69,13 @@ func (r *GroupRepository) UpdateEntry(updates *schemas.GroupEntry, columns ...st
 
 func (r *GroupRepository) DeleteEntry(entry *schemas.GroupEntry) error {
 	return r.db.Delete(entry).Error
+}
+
+func (r *GroupRepository) DeleteEntryByUser(userId int, groupId int) error {
+	return r.db.
+		Where("user_id = ? AND group_id = ?", userId, groupId).
+		Delete(&schemas.GroupEntry{}).
+		Error
 }
 
 func (r *GroupRepository) EntryByUserAndGroup(userId int, groupId int, preload ...string) (*schemas.GroupEntry, error) {
