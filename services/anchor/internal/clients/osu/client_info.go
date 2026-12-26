@@ -149,6 +149,12 @@ func NewClientHash(input string) (*ClientHash, error) {
 		adaptersChecksum = hex.EncodeToString(adaptersChecksumRaw[:])
 	}
 
+	// Adapters are separated by "." and may be empty
+	adapters := strings.Split(adaptersString, ".")
+	if len(adaptersString) <= 0 {
+		adapters = []string{}
+	}
+
 	// Hardware IDs are not always present, but
 	// should be starting from b20120506 and onwards
 	registryKeyChecksum := "ad921d60486366258809553a3db49a4a"
@@ -163,7 +169,7 @@ func NewClientHash(input string) (*ClientHash, error) {
 
 	return &ClientHash{
 		ExecutableChecksum:    executableChecksum,
-		Adapters:              strings.Split(adaptersString, "."),
+		Adapters:              adapters,
 		AdaptersChecksum:      adaptersChecksum,
 		RegistryKeyChecksum:   registryKeyChecksum,
 		DiskSignatureChecksum: diskSignatureChecksum,
