@@ -224,7 +224,6 @@ func (client *OsuClient) OnLoginReceived(
 
 	// TODO: Client verification
 	// TODO: Multiaccounting checks
-	// TODO: Store login attempt in db
 
 	if client.app.State.Config.BanchoMaintenance {
 		const maintenanceWarning = "Bancho is currently in maintenance mode. Please check back later!"
@@ -275,6 +274,17 @@ func (client *OsuClient) OnLoginReceived(
 	)
 	if err != nil {
 		client.Logger.Warn("Failed to submit login activity", "error", err)
+	}
+
+	// Store login in database
+	err = client.app.State.Logins.Create(&schemas.Login{
+		UserId:  user.Id,
+		Ip:      &client.Identifier,
+		Country: client.Country(),
+		Version: client.Info.Version.String(),
+	})
+	if err != nil {
+		client.Logger.Warn("Failed to store login", "error", err)
 	}
 
 	// Create our spectator channel
