@@ -3,6 +3,7 @@ package bancho
 import (
 	"context"
 	"log/slog"
+	"sync"
 	"sync/atomic"
 
 	internal "github.com/osuTitanic/titanic/internal/bancho"
@@ -49,9 +50,11 @@ type ClientBase struct {
 	Identifier string
 	Logger     *slog.Logger
 
-	sessionId atomic.Uint64
-	user      *schemas.User
-	stats     [constants.ModeCount]*schemas.Stats
+	sessionId   SessionId
+	sessionOnce sync.Once
+
+	user  *schemas.User
+	stats [constants.ModeCount]*schemas.Stats
 
 	ranking  constants.RankingType
 	rankings atomic.Pointer[map[constants.RankingType]int]

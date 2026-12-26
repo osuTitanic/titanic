@@ -24,16 +24,10 @@ func (client *ClientBase) Name() string {
 }
 
 func (client *ClientBase) Session() SessionId {
-	if id := client.sessionId.Load(); id != 0 {
-		return SessionId(id)
-	}
-
-	next := uint64(NewSessionId())
-	if client.sessionId.CompareAndSwap(0, next) {
-		return SessionId(next)
-	}
-
-	return SessionId(client.sessionId.Load())
+	client.sessionOnce.Do(func() {
+		client.sessionId = NewSessionId()
+	})
+	return client.sessionId
 }
 
 /*

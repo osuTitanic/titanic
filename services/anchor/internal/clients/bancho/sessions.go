@@ -4,15 +4,14 @@ import (
 	"iter"
 	"slices"
 	"sync"
-	"sync/atomic"
+
+	"github.com/google/uuid"
 )
 
-type SessionId uint64 // surely we'll never run out of those
-
-var sessionCounter atomic.Uint64
+type SessionId string
 
 func NewSessionId() SessionId {
-	return SessionId(sessionCounter.Add(1))
+	return SessionId(uuid.Must(uuid.NewV7()).String())
 }
 
 type SessionCollection[T Client] struct {
