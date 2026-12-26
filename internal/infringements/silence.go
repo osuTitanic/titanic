@@ -18,6 +18,9 @@ func SilenceUser(
 	duration time.Duration,
 	reason string,
 ) (*schemas.Infringement, error) {
+	if user == nil {
+		return nil, errors.New("infringements: user is nil")
+	}
 	if duration <= 0 {
 		return nil, errors.New("infringements: duration must be positive")
 	}
@@ -85,6 +88,9 @@ func UnsilenceUser(
 	user *schemas.User,
 	expired bool,
 ) error {
+	if user == nil {
+		return errors.New("infringements: user is nil")
+	}
 	if user.SilenceEnd == nil {
 		return nil
 	}

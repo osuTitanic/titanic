@@ -91,7 +91,10 @@ func (client *ClientBase) Reload(app *state.State) error {
 	if err != nil {
 		return err
 	}
-	client.SetUser(user, client.CurrentStats().Mode)
+	if user == nil {
+		return errors.New("user not found")
+	}
+	client.SetUser(user, client.statusMode)
 	return client.ReloadRankings(app.Rankings)
 }
 

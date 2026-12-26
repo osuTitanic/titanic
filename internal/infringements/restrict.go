@@ -1,6 +1,7 @@
 package infringements
 
 import (
+	"errors"
 	"fmt"
 	"time"
 
@@ -17,6 +18,10 @@ func RestrictUser(
 	until *time.Time,
 	autoban bool,
 ) (*schemas.Infringement, error) {
+	if user == nil {
+		return nil, errors.New("infringements: user is nil")
+	}
+
 	record := &schemas.Infringement{
 		UserId:      user.Id,
 		Action:      constants.InfringementActionRestrict,
@@ -101,6 +106,9 @@ func UnrestrictUser(
 	user *schemas.User,
 	restoreScores bool,
 ) error {
+	if user == nil {
+		return errors.New("infringements: user is nil")
+	}
 	if !user.Restricted {
 		return nil
 	}
