@@ -5,8 +5,11 @@ import (
 	"context"
 	"errors"
 	"io"
+	"log/slog"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/Lekuruu/chio-go"
@@ -49,38 +52,56 @@ type OsuClient struct {
 	LastResponse time.Time
 	LastPong     time.Time
 
-	scheduledClose bool
-	loggedIn       bool
+	loggedIn bool
+
+	closeScheduled atomic.Bool
+	closeOnce      sync.Once
 
 	adapter io.ReadWriteCloser
+	app     *server.AppContext
 	io      *chio.Client
+}
+
+func NewOsuClient(ctx *server.Context) *OsuClient {
+	return &OsuClient{
+		Logger:         slog.Default().With("component", ctx.Identifier),
+		Identifier:     ctx.Identifier,
+		Protocol:       ctx.Protocol,
+		PresenceFilter: PresenceFilterAll,
+		app:            ctx.AppContext,
+		adapter:        ctx.Adapter,
+	}
 }
 
 func (client *OsuClient) Close(reason string) error {
 	client.Logger.Info("Connection closed", "reason", reason)
-	client.scheduledClose = true
-	return client.adapter.Close() // <- this will trigger an io.EOF & handler function will call close(...) for cleanup
+	client.closeScheduled.Store(true)
+
+	err := client.adapter.Close()
+	client.close()
+	return err
 }
 
-func (client *OsuClient) close(ctx *server.Context) error {
-	if !client.loggedIn {
-		return nil
-	}
-	if !client.scheduledClose {
-		client.Logger.Warn("Connection closed unexpectedly")
-	}
+func (client *OsuClient) close() {
+	client.closeOnce.Do(func() {
+		if !client.loggedIn {
+			return
+		}
+		if !client.closeScheduled.Load() {
+			client.Logger.Warn("Connection closed unexpectedly")
+		}
 
-	if client.Spectating != nil {
-		handleStopSpectating(ctx, client, nil)
-	}
+		if client.Spectating != nil {
+			handleStopSpectating(client, nil)
+		}
 
-	session := client.Session()
-	ctx.Players.Remove(session)
-	ctx.Chat.RemoveClient(client)
-	client.ClearStatus(ctx.State)
-	client.Spectators = nil
-	client.loggedIn = false
-	return nil
+		session := client.Session()
+		client.app.Players.Remove(session)
+		client.app.Chat.RemoveClient(client)
+		client.ClearStatus(client.app.State)
+		client.Spectators = nil
+		client.loggedIn = false
+	})
 }
 
 /*
@@ -91,7 +112,6 @@ func (client *OsuClient) OnLoginReceived(
 	username string,
 	password string,
 	clientInfo string,
-	ctx *server.Context,
 ) (success bool) {
 	client.Logger.Debug(
 		"Login received",
@@ -137,7 +157,7 @@ func (client *OsuClient) OnLoginReceived(
 		int32(client.io.ProtocolVersion),
 	)
 
-	user, err := ctx.State.Users.ByNameCaseInsensitive(
+	user, err := client.app.State.Users.ByNameCaseInsensitive(
 		username,
 		"Stats",
 		"Groups",
@@ -161,7 +181,7 @@ func (client *OsuClient) OnLoginReceived(
 	}
 	client.SetUser(user, user.PreferredMode)
 
-	if client.Restricted(ctx.State) {
+	if client.Restricted(client.app.State) {
 		client.Logger.Warn("Login attempt failed", "reason", "restricted")
 		client.DeliverError(chio.UserBanned)
 		return false
@@ -172,7 +192,7 @@ func (client *OsuClient) OnLoginReceived(
 		return false
 	}
 
-	permissions, err := ctx.State.Permissions.Resolve(user.Id)
+	permissions, err := client.app.State.Permissions.Resolve(user.Id)
 	if err != nil {
 		client.Logger.Warn("Login attempt failed", "reason", "failed to resolve permissions", "error", err)
 		client.DeliverError(chio.ServerError)
@@ -189,13 +209,13 @@ func (client *OsuClient) OnLoginReceived(
 	}
 
 	client.SetRanking(user.PreferredRanking)
-	client.ReloadRankings(ctx.State.Rankings)
-	client.UpdateGeolocation(client.Info.DisplayCity, ctx.State.Location)
+	client.ReloadRankings(client.app.State.Rankings)
+	client.UpdateGeolocation(client.Info.DisplayCity, client.app.State.Location)
 
-	if err := client.EnsureCountry(user, ctx.State); err != nil {
+	if err := client.EnsureCountry(user, client.app.State); err != nil {
 		client.Logger.Warn("Failed to populate country", "error", err)
 	}
-	if err := client.EnsureStats(user, ctx.State); err != nil {
+	if err := client.EnsureStats(user, client.app.State); err != nil {
 		client.Logger.Warn("Failed to populate stats", "error", err)
 		client.DeliverError(chio.ServerError)
 		return false // can't continue without any stats!
@@ -207,7 +227,7 @@ func (client *OsuClient) OnLoginReceived(
 	// TODO: Activity submission
 	// TODO: Store login attempt in db
 
-	if ctx.State.Config.BanchoMaintenance {
+	if client.app.State.Config.BanchoMaintenance {
 		const maintenanceWarning = "Bancho is currently in maintenance mode. Please check back later!"
 		const maintenanceWarningStaff = "Bancho is currently in maintenance mode. Type !system maintenance off to disable it."
 
@@ -222,7 +242,7 @@ func (client *OsuClient) OnLoginReceived(
 	}
 
 	// If we have another primary session online, we want to kick it out
-	if other, exists := ctx.Players.ByIdPrimary(client.Id()); exists {
+	if other, exists := client.app.Players.ByIdPrimary(client.Id()); exists {
 		const otherLoginWarning = "Another player has logged in to your account, from another location." +
 			"Please change your password immediately, if this login was not authorized by you!"
 
@@ -235,35 +255,35 @@ func (client *OsuClient) OnLoginReceived(
 	}
 
 	// Initialize status in redis
-	if err := client.SetStatusFull(ctx.State); err != nil {
+	if err := client.SetStatusFull(client.app.State); err != nil {
 		client.Logger.Warn("Failed to store status in redis", "error", err)
 	}
 
 	// Create our spectator channel
-	if client.Spectators, success = ctx.Chat.CreateSpectatorChannel(client); !success {
+	if client.Spectators, success = client.app.Chat.CreateSpectatorChannel(client); !success {
 		client.Logger.Warn("Failed to create spectator channel")
 	}
 
 	client.loggedIn = true
-	client.OnLoginSuccess(ctx)
+	client.OnLoginSuccess()
 	return true
 }
 
-func (client *OsuClient) OnLoginSuccess(ctx *server.Context) {
+func (client *OsuClient) OnLoginSuccess() {
 	client.io.WriteLoginReply(client.adapter, client.Id())
 	client.io.WriteLoginPermissions(client.adapter, client.Permissions())
 
 	client.io.WriteFriendsList(client.adapter, client.FriendIds())
-	client.io.WriteTitleUpdate(client.adapter, ctx.State.Config.MenuIconImage, ctx.State.Config.MenuIconUrl)
+	client.io.WriteTitleUpdate(client.adapter, client.app.State.Config.MenuIconImage, client.app.State.Config.MenuIconUrl)
 
 	client.io.WriteUserPresence(client.adapter, client.WithRanking(client))
 	client.io.WriteUserStats(client.adapter, client.WithRanking(client))
 
-	users := slices.Collect(ctx.Players.PrimaryWith[models.UserInfo]())
+	users := slices.Collect(client.app.Players.PrimaryWith[models.UserInfo]())
 	client.DeliverUserPresence(users...)
-	ctx.Players.Add(client)
+	client.app.Players.Add(client)
 
-	for channel := range ctx.Chat.GetChannels() {
+	for channel := range client.app.Chat.GetChannels() {
 		if !channel.Public() {
 			continue
 		}
@@ -288,10 +308,10 @@ func (client *OsuClient) OnLoginSuccess(ctx *server.Context) {
  * Packets
  */
 
-func (client *OsuClient) OnPacketReceived(packet *chio.BanchoPacket, ctx *server.Context) error {
+func (client *OsuClient) OnPacketReceived(packet *chio.BanchoPacket) error {
 	client.Logger.Debug("Packet received", "id", packet.Id, "data", packet.Data)
 	client.LastResponse = time.Now()
-	return DispatchHandler(packet, ctx, client)
+	return DispatchHandler(packet, client)
 }
 
 /*
@@ -333,7 +353,7 @@ func (client *OsuClient) EnsureStats(user *schemas.User, app *state.State) error
 	return nil
 }
 
-func (client *OsuClient) DistributeStats(ctx *server.Context) {
+func (client *OsuClient) DistributeStats() {
 	// Deliver to ourselves first
 	client.DeliverStatsForced(client)
 
@@ -344,7 +364,7 @@ func (client *OsuClient) DistributeStats(ctx *server.Context) {
 	}
 
 	// Broadcast to the clients who need stats from the server directly
-	ctx.Players.BroadcastStats(client)
+	client.app.Players.BroadcastStats(client)
 }
 
 // Regular `SetStatus` function does not set the client version, hash & string

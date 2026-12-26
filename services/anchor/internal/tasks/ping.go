@@ -13,7 +13,7 @@ type PingTarget interface {
 	capabilities.Ping
 }
 
-func Ping(ctx *server.Context, logger *slog.Logger) error {
+func Ping(ctx *server.AppContext, logger *slog.Logger) error {
 	for client := range ctx.Players.With[PingTarget]() {
 		if client.HasTimedOut() {
 			client.Close("Timed out")

@@ -46,16 +46,17 @@ func main() {
 	players := initializePlayerService()
 	players.Add(bot)
 
+	appContext := &server.AppContext{
+		State:   app,
+		Bot:     bot,
+		Chat:    chat,
+		Players: players,
+	}
 	contextFactory := func() *server.Context {
-		return &server.Context{
-			State:   app,
-			Bot:     bot,
-			Chat:    chat,
-			Players: players,
-		}
+		return &server.Context{AppContext: appContext}
 	}
 
-	taskScheduler := tasks.Dispatch(contextFactory())
+	taskScheduler := tasks.Dispatch(appContext)
 	defer taskScheduler.Stop()
 
 	osuTcp := server.NewTcpServer(

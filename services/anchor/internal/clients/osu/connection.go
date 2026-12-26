@@ -4,21 +4,14 @@ import (
 	"bufio"
 	"errors"
 	"io"
-	"log/slog"
 	"net"
 
 	"github.com/osuTitanic/titanic/services/anchor/internal/server"
 )
 
 func HandleStreamingConnection(ctx *server.Context) {
-	client := OsuClient{
-		Logger:         slog.Default().With("component", ctx.Identifier),
-		Identifier:     ctx.Identifier,
-		Protocol:       ctx.Protocol,
-		PresenceFilter: PresenceFilterAll,
-	}
-	client.adapter = ctx.Adapter
-	defer client.close(ctx)
+	client := NewOsuClient(ctx)
+	defer client.close()
 
 	scanner := bufio.NewScanner(ctx.Adapter)
 
@@ -40,7 +33,6 @@ func HandleStreamingConnection(ctx *server.Context) {
 		username,
 		password,
 		clientInfo,
-		ctx,
 	)
 	if !success {
 		return
@@ -64,7 +56,7 @@ func HandleStreamingConnection(ctx *server.Context) {
 			return
 		}
 
-		err = client.OnPacketReceived(packet, ctx)
+		err = client.OnPacketReceived(packet)
 		if err != nil {
 			client.Logger.Error("Failed to handle packet", "err", err)
 			// TODO: Send server error

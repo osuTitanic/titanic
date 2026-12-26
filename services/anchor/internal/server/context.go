@@ -11,31 +11,37 @@ import (
 
 type ContextFactory func() *Context
 
+// Context combines app state with connection state
 type Context struct {
-	// Connection State
+	*AppContext
+	ConnectionContext
+}
 
-	Adapter    io.ReadWriteCloser
-	Protocol   ProtocolType
-	Identifier string
-
-	properties map[string]any // could be e.g. http headers
-
-	// Application State
-
+// AppContext contains application state
+type AppContext struct {
 	Bot     bancho.Client
 	State   *state.State
 	Chat    *chat.ChatService
 	Players *players.PlayerService
 }
 
-func (context *Context) Set(name string, value any) {
+// ConnectionContext contains per-connection (or per-request) state
+type ConnectionContext struct {
+	Adapter    io.ReadWriteCloser
+	Protocol   ProtocolType
+	Identifier string
+
+	properties map[string]any // could be e.g. http headers
+}
+
+func (context *ConnectionContext) Set(name string, value any) {
 	if context.properties == nil {
 		context.properties = make(map[string]any)
 	}
 	context.properties[name] = value
 }
 
-func (context *Context) Resolve[T any](name string) (result T, exists bool) {
+func (context *ConnectionContext) Resolve[T any](name string) (result T, exists bool) {
 	item, ok := context.properties[name]
 	if !ok {
 		return result, false

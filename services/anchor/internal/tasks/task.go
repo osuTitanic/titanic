@@ -8,10 +8,10 @@ import (
 	"github.com/osuTitanic/titanic/services/anchor/internal/server"
 )
 
-type Task func(ctx *server.Context, logger *slog.Logger) error
+type Task func(ctx *server.AppContext, logger *slog.Logger) error
 
 // Dispatch starts the background tasks
-func Dispatch(ctx *server.Context) *scheduler.Scheduler {
+func Dispatch(ctx *server.AppContext) *scheduler.Scheduler {
 	s := scheduler.New()
 
 	// TODO: Add event listener task
@@ -22,7 +22,7 @@ func Dispatch(ctx *server.Context) *scheduler.Scheduler {
 	return s
 }
 
-func dispatcher(task Task, ctx *server.Context) func(logger *slog.Logger) error {
+func dispatcher(task Task, ctx *server.AppContext) func(logger *slog.Logger) error {
 	return func(logger *slog.Logger) error {
 		start := time.Now()
 		err := task(ctx, logger)

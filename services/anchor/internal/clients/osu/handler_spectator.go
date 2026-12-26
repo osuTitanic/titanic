@@ -4,16 +4,15 @@ import (
 	"errors"
 
 	"github.com/Lekuruu/chio-go"
-	"github.com/osuTitanic/titanic/services/anchor/internal/server"
 )
 
-func handleStartSpectating(ctx *server.Context, client *OsuClient, hostId int32) error {
+func handleStartSpectating(client *OsuClient, hostId int32) error {
 	if client.Spectating != nil {
 		// stop spectating first
-		handleStopSpectating(ctx, client, nil)
+		handleStopSpectating(client, nil)
 	}
 
-	spectators := ctx.Chat.GetSpectatorChannel(hostId)
+	spectators := client.app.Chat.GetSpectatorChannel(hostId)
 	if spectators == nil {
 		client.Logger.Warn("Failed to start spectating", "error", "no spectator channel found")
 		return nil
@@ -25,13 +24,13 @@ func handleStartSpectating(ctx *server.Context, client *OsuClient, hostId int32)
 	return nil
 }
 
-func handleStopSpectating(ctx *server.Context, client *OsuClient, _ any) error {
+func handleStopSpectating(client *OsuClient, _ any) error {
 	if client.Spectating == nil {
 		client.Logger.Warn("Failed to stop spectating", "error", "user is not spectating")
 		return nil
 	}
 
-	spectators := ctx.Chat.GetSpectatorChannel(client.Spectating.Id())
+	spectators := client.app.Chat.GetSpectatorChannel(client.Spectating.Id())
 	if spectators != nil {
 		// Spectator channel may be nil if the host logged out
 		spectators.Remove(client, true)
@@ -42,13 +41,13 @@ func handleStopSpectating(ctx *server.Context, client *OsuClient, _ any) error {
 	return nil
 }
 
-func handleCantSpectate(ctx *server.Context, client *OsuClient, _ any) error {
+func handleCantSpectate(client *OsuClient, _ any) error {
 	if client.Spectating == nil {
 		client.Logger.Warn("Failed to handle 'CantSpectate'", "error", "user is not spectating")
 		return nil
 	}
 
-	spectators := ctx.Chat.GetSpectatorChannel(client.Spectating.Id())
+	spectators := client.app.Chat.GetSpectatorChannel(client.Spectating.Id())
 	if spectators == nil {
 		client.Logger.Warn("Failed to handle 'CantSpectate'", "error", "no spectator channel found")
 		return nil
@@ -58,7 +57,7 @@ func handleCantSpectate(ctx *server.Context, client *OsuClient, _ any) error {
 	return nil
 }
 
-func handleSpectateFrames(ctx *server.Context, client *OsuClient, bundle chio.ReplayFrameBundle) error {
+func handleSpectateFrames(client *OsuClient, bundle chio.ReplayFrameBundle) error {
 	if client.Spectators == nil {
 		return errors.New("spectator channel not initialized")
 	}

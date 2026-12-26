@@ -7,7 +7,6 @@ import (
 	"github.com/Lekuruu/chio-go"
 	"github.com/osuTitanic/titanic/internal/constants"
 	"github.com/osuTitanic/titanic/internal/repositories"
-	"github.com/osuTitanic/titanic/services/anchor/internal/server"
 )
 
 const (
@@ -15,12 +14,12 @@ const (
 	beatmapInfoChunkSize = 100
 )
 
-func handlePong(_ *server.Context, client *OsuClient, _ any) error {
+func handlePong(client *OsuClient, _ any) error {
 	client.LastPong = time.Now()
 	return nil
 }
 
-func handleExit(_ *server.Context, client *OsuClient, updating bool) error {
+func handleExit(client *OsuClient, updating bool) error {
 	if updating {
 		client.Close("Updating")
 	} else {
@@ -29,19 +28,19 @@ func handleExit(_ *server.Context, client *OsuClient, updating bool) error {
 	return nil
 }
 
-func handleErrorReport(_ *server.Context, client *OsuClient, report string) error {
+func handleErrorReport(client *OsuClient, report string) error {
 	client.Logger.Warn("Error report", "report", report)
 	return nil
 }
 
-func handleFriendOnlyDMsToggle(ctx *server.Context, client *OsuClient, enabled bool) error {
+func handleFriendOnlyDMsToggle(client *OsuClient, enabled bool) error {
 	client.Logger.Info("Toggled friend-only DMs", "enabled", enabled)
 	client.Info.FriendOnlyDMs = &enabled
 	// TODO: Update state in DB
 	return nil
 }
 
-func handleBeatmapInfo(ctx *server.Context, client *OsuClient, request chio.BeatmapInfoRequest) error {
+func handleBeatmapInfo(client *OsuClient, request chio.BeatmapInfoRequest) error {
 	totalMaps := request.FilenameCount() + request.IdCount()
 	if totalMaps <= 0 {
 		return nil
@@ -71,7 +70,7 @@ func handleBeatmapInfo(ctx *server.Context, client *OsuClient, request chio.Beat
 	/* Filenames */
 
 	for chunk := range slices.Chunk(filenames, beatmapInfoChunkSize) {
-		results, err := ctx.State.Beatmaps.FetchInfoByFilenamesOrIds(userId, chunk, nil)
+		results, err := client.app.State.Beatmaps.FetchInfoByFilenamesOrIds(userId, chunk, nil)
 		if err != nil {
 			return err
 		}
@@ -99,7 +98,7 @@ func handleBeatmapInfo(ctx *server.Context, client *OsuClient, request chio.Beat
 	/* IDs */
 
 	for chunk := range slices.Chunk(ids, beatmapInfoChunkSize) {
-		results, err := ctx.State.Beatmaps.FetchInfoByFilenamesOrIds(userId, nil, chunk)
+		results, err := client.app.State.Beatmaps.FetchInfoByFilenamesOrIds(userId, nil, chunk)
 		if err != nil {
 			return err
 		}

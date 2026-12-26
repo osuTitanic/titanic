@@ -8,15 +8,14 @@ import (
 	"github.com/osuTitanic/titanic/internal/constants"
 	"github.com/osuTitanic/titanic/internal/schemas"
 	"github.com/osuTitanic/titanic/services/anchor/internal/models"
-	"github.com/osuTitanic/titanic/services/anchor/internal/server"
 )
 
-func handleStatusRequest(ctx *server.Context, client *OsuClient, _ any) error {
+func handleStatusRequest(client *OsuClient, _ any) error {
 	return client.io.WriteUserStats(client.adapter, client.WithRanking(client))
 }
 
-func handleStatusUpdate(ctx *server.Context, client *OsuClient, status chio.UserStatus) error {
-	err := client.SetStatus(status, ctx.State)
+func handleStatusUpdate(client *OsuClient, status chio.UserStatus) error {
+	err := client.SetStatus(status, client.app.State)
 	if err != nil {
 		// This is most likely a redis error.
 		// We want to be able to continue without the service.
@@ -24,32 +23,32 @@ func handleStatusUpdate(ctx *server.Context, client *OsuClient, status chio.User
 	}
 
 	// Distribute stats to all clients who need it
-	client.DistributeStats(ctx)
+	client.DistributeStats()
 
 	// TODO: Cache beatmap / pre-calculate difficulty to make score sub faster
 	return nil
 }
 
-func handlePresenceRequest(ctx *server.Context, client *OsuClient, ids []int32) error {
+func handlePresenceRequest(client *OsuClient, ids []int32) error {
 	if len(ids) > 256 {
 		client.Logger.Warn("Client requested more than 256 user presences", "count", len(ids))
 		return nil
 	}
 
 	for _, id := range ids {
-		if player, exists := ctx.Players.ByIdPrimary(id); exists {
+		if player, exists := client.app.Players.ByIdPrimary(id); exists {
 			client.io.WriteUserPresence(client.adapter, client.WithRanking(player))
 		}
 	}
 	return nil
 }
 
-func handlePresenceRequestAll(ctx *server.Context, client *OsuClient, _ any) error {
-	users := slices.Collect(ctx.Players.PrimaryWith[models.UserInfo]())
+func handlePresenceRequestAll(client *OsuClient, _ any) error {
+	users := slices.Collect(client.app.Players.PrimaryWith[models.UserInfo]())
 	return client.DeliverUserPresence(users...)
 }
 
-func handleStatsRequest(ctx *server.Context, client *OsuClient, ids []int32) error {
+func handleStatsRequest(client *OsuClient, ids []int32) error {
 	if len(ids) > 32 {
 		client.Logger.Warn("Client requested more than 32 user stats", "count", len(ids))
 		return nil
@@ -59,14 +58,14 @@ func handleStatsRequest(ctx *server.Context, client *OsuClient, ids []int32) err
 		if client.Id() == id {
 			continue
 		}
-		if player, exists := ctx.Players.ByIdPrimary(id); exists {
+		if player, exists := client.app.Players.ByIdPrimary(id); exists {
 			client.DeliverStatsForced(player)
 		}
 	}
 	return nil
 }
 
-func handleReceiveUpdates(ctx *server.Context, client *OsuClient, filter int32) error {
+func handleReceiveUpdates(client *OsuClient, filter int32) error {
 	client.PresenceFilter = PresenceFilter(filter)
 
 	if !client.PresenceFilter.Valid() {
@@ -78,7 +77,7 @@ func handleReceiveUpdates(ctx *server.Context, client *OsuClient, filter int32) 
 	return nil
 }
 
-func handleFriendAdd(ctx *server.Context, client *OsuClient, targetId int32) error {
+func handleFriendAdd(client *OsuClient, targetId int32) error {
 	if client.Id() == targetId {
 		return nil
 	}
@@ -86,13 +85,13 @@ func handleFriendAdd(ctx *server.Context, client *OsuClient, targetId int32) err
 		return nil
 	}
 
-	online := ctx.Players.ByIdExists(targetId)
+	online := client.app.Players.ByIdExists(targetId)
 	if !online {
 		client.Logger.Warn("Failed to add friend", "target", targetId, "error", "user is not online")
 		return nil
 	}
 
-	err := ctx.State.Relationships.Create(&schemas.Relationship{
+	err := client.app.State.Relationships.Create(&schemas.Relationship{
 		UserId:   int(client.Id()),
 		TargetId: int(targetId),
 		Status:   constants.RelationshipStatusFriend,
@@ -106,12 +105,12 @@ func handleFriendAdd(ctx *server.Context, client *OsuClient, targetId int32) err
 	// TODO: Broadcast activity
 	// TODO: Avoid reloading the entire user object, and only reload relationships
 
-	client.Reload(ctx.State)
+	client.Reload(client.app.State)
 	client.io.WriteFriendsList(client.adapter, client.FriendIds())
 	return nil
 }
 
-func handleFriendRemove(ctx *server.Context, client *OsuClient, targetId int32) error {
+func handleFriendRemove(client *OsuClient, targetId int32) error {
 	if client.Id() == targetId {
 		return nil
 	}
@@ -119,13 +118,13 @@ func handleFriendRemove(ctx *server.Context, client *OsuClient, targetId int32) 
 		return nil
 	}
 
-	online := ctx.Players.ByIdExists(targetId)
+	online := client.app.Players.ByIdExists(targetId)
 	if !online {
 		client.Logger.Warn("Failed to remove friend", "target", targetId, "error", "user is not online")
 		return nil
 	}
 
-	err := ctx.State.Relationships.Delete(&schemas.Relationship{
+	err := client.app.State.Relationships.Delete(&schemas.Relationship{
 		UserId:   int(client.Id()),
 		TargetId: int(targetId),
 		Status:   constants.RelationshipStatusFriend,
@@ -139,7 +138,7 @@ func handleFriendRemove(ctx *server.Context, client *OsuClient, targetId int32) 
 	// TODO: Broadcast activity
 	// TODO: Avoid reloading the entire user object, and only reload relationships
 
-	client.Reload(ctx.State)
+	client.Reload(client.app.State)
 	client.io.WriteFriendsList(client.adapter, client.FriendIds())
 	return nil
 }

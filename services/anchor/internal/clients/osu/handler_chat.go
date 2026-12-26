@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/Lekuruu/chio-go"
-	"github.com/osuTitanic/titanic/services/anchor/internal/server"
 )
 
 var clientChannels = []string{
@@ -14,13 +13,13 @@ var clientChannels = []string{
 	"#highlight",
 }
 
-func handleChannelJoin(ctx *server.Context, client *OsuClient, channelName string) error {
+func handleChannelJoin(client *OsuClient, channelName string) error {
 	if slices.Contains(clientChannels, channelName) {
 		channel := newLocalChannel(channelName)
 		return client.DeliverChannelJoined(channel)
 	}
 
-	channel := client.resolveChannel(channelName, ctx.Chat)
+	channel := client.resolveChannel(channelName, client.app.Chat)
 	if channel == nil {
 		return client.DeliverChannelRevoked(channelName)
 	}
@@ -29,8 +28,8 @@ func handleChannelJoin(ctx *server.Context, client *OsuClient, channelName strin
 	return nil
 }
 
-func handleChannelLeave(ctx *server.Context, client *OsuClient, channelName string) error {
-	channel := client.resolveChannel(channelName, ctx.Chat)
+func handleChannelLeave(client *OsuClient, channelName string) error {
+	channel := client.resolveChannel(channelName, client.app.Chat)
 	if channel == nil {
 		return client.DeliverChannelRevoked(channelName)
 	}
@@ -38,12 +37,12 @@ func handleChannelLeave(ctx *server.Context, client *OsuClient, channelName stri
 	return nil
 }
 
-func handleSendMessage(ctx *server.Context, client *OsuClient, message chio.Message) error {
+func handleSendMessage(client *OsuClient, message chio.Message) error {
 	if slices.Contains(clientChannels, message.Target()) {
 		return nil
 	}
 
-	channel := client.resolveChannel(message.Target(), ctx.Chat)
+	channel := client.resolveChannel(message.Target(), client.app.Chat)
 	if channel == nil {
 		return client.DeliverChannelRevoked(message.Target())
 	}
@@ -58,12 +57,12 @@ func handleSendMessage(ctx *server.Context, client *OsuClient, message chio.Mess
 	return nil
 }
 
-func handleSendMessagePrivate(ctx *server.Context, client *OsuClient, message chio.Message) error {
-	ctx.Chat.HandlePrivateMessage(client, message, ctx.Players)
+func handleSendMessagePrivate(client *OsuClient, message chio.Message) error {
+	client.app.Chat.HandlePrivateMessage(client, message, client.app.Players)
 	return nil
 }
 
-func handleAwayMessage(_ *server.Context, client *OsuClient, message chio.Message) error {
+func handleAwayMessage(client *OsuClient, message chio.Message) error {
 	client.SetAwayMessage(message.Content())
 	// TODO: Send BanchoBot messages
 	// 		 "You have been marked as being away: <message>"
