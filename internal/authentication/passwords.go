@@ -9,6 +9,8 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+// TODO: Make password cache bounded
+
 var (
 	passwordCache   = map[string]bool{}
 	passwordCacheMu sync.RWMutex
@@ -60,6 +62,11 @@ func VerifyPasswordHashFromMd5(md5Hex string, hash string) bool {
 
 	err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(md5Hex))
 	ok := err == nil
+
+	if !ok {
+		// don't store in cache if password is wrong
+		return false
+	}
 
 	passwordCacheMu.Lock()
 	passwordCache[cacheKey] = ok
