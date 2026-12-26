@@ -9,28 +9,28 @@ import (
 	"github.com/osuTitanic/titanic/services/anchor/internal/server/queue"
 )
 
-type TcpServer[C any] struct {
-	handler        ConnectionHandler[C]
+type TcpServer struct {
+	handler        ConnectionHandler[*Context]
 	logger         *slog.Logger
-	contextFactory func() C
+	contextFactory ContextFactory
 }
 
-func NewTcpServer[C any](name string, handler ConnectionHandler[C], contextFactory func() C) *TcpServer[C] {
-	return &TcpServer[C]{
+func NewTcpServer(name string, handler ConnectionHandler[*Context], contextFactory ContextFactory) Server {
+	return &TcpServer{
 		logger:         slog.Default().With("component", name),
 		handler:        handler,
 		contextFactory: contextFactory,
 	}
 }
 
-func (s *TcpServer[C]) SetConnectionHandler(handler ConnectionHandler[C]) {
+func (s *TcpServer) SetConnectionHandler(handler ConnectionHandler[*Context]) {
 	if handler == nil {
 		panic("handler is nil")
 	}
 	s.handler = handler
 }
 
-func (s *TcpServer[C]) Serve(bind string) error {
+func (s *TcpServer) Serve(bind string) error {
 	if s.handler == nil {
 		return errors.New("connection handler not set")
 	}
@@ -60,8 +60,14 @@ func (s *TcpServer[C]) Serve(bind string) error {
 			// <ip>:<port> -> <ip>
 			identifier, _, _ := strings.Cut(conn.RemoteAddr().String(), ":")
 
+			// Create our connection context
+			context := s.contextFactory()
+			context.Adapter = adapter
+			context.Identifier = identifier
+			context.Protocol = ProtocolTypeTcp
+
 			// Run connection handler
-			s.handler(adapter, ProtocolTypeTcp, identifier, s.contextFactory())
+			s.handler(context)
 		}()
 	}
 }

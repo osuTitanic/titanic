@@ -10,17 +10,17 @@ import (
 	"github.com/osuTitanic/titanic/services/anchor/internal/server"
 )
 
-func HandleConnection(adapter io.ReadWriteCloser, protocol server.ProtocolType, identifier string, ctx *server.Context) {
+func HandleStreamingConnection(ctx *server.Context) {
 	client := OsuClient{
-		Logger:         slog.Default().With("component", identifier),
-		Identifier:     identifier,
+		Logger:         slog.Default().With("component", ctx.Identifier),
+		Identifier:     ctx.Identifier,
+		Protocol:       ctx.Protocol,
 		PresenceFilter: PresenceFilterAll,
-		Protocol:       protocol,
 	}
-	client.adapter = adapter
+	client.adapter = ctx.Adapter
 	defer client.close(ctx)
 
-	scanner := bufio.NewScanner(adapter)
+	scanner := bufio.NewScanner(ctx.Adapter)
 
 	scanner.Scan()
 	username := scanner.Text()
@@ -51,7 +51,7 @@ func HandleConnection(adapter io.ReadWriteCloser, protocol server.ProtocolType, 
 	}
 
 	for {
-		packet, err := client.io.ReadPacket(adapter)
+		packet, err := client.io.ReadPacket(ctx.Adapter)
 		isDisconnect := errors.Is(err, io.EOF) || errors.Is(err, net.ErrClosed)
 
 		if isDisconnect {

@@ -46,14 +46,13 @@ func main() {
 	players := initializePlayerService()
 	players.Add(bot)
 
-	context := &server.Context{
-		State:   app,
-		Bot:     bot,
-		Chat:    chat,
-		Players: players,
-	}
 	contextFactory := func() *server.Context {
-		return context
+		return &server.Context{
+			State:   app,
+			Bot:     bot,
+			Chat:    chat,
+			Players: players,
+		}
 	}
 
 	taskScheduler := tasks.Dispatch(contextFactory())
@@ -61,7 +60,7 @@ func main() {
 
 	osuTcp := server.NewTcpServer(
 		"OsuTcpServer",
-		osu.HandleConnection,
+		osu.HandleStreamingConnection,
 		contextFactory,
 	)
 
