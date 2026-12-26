@@ -23,6 +23,11 @@ func (r *StatsRepository) Delete(stats *schemas.Stats) error {
 	return r.db.Delete(stats).Error
 }
 
+func (r *StatsRepository) DeleteByUserId(userId int) (int64, error) {
+	result := r.db.Where("id = ?", userId).Delete(&schemas.Stats{})
+	return result.RowsAffected, result.Error
+}
+
 func (r *StatsRepository) Update(updates *schemas.Stats, columns ...string) (int64, error) {
 	return CommonUpdate(
 		r.db.Where("id = ? AND mode = ?", updates.UserId, updates.Mode),
@@ -36,6 +41,13 @@ func (r *StatsRepository) UpdateReplayViews(userId int, mode constants.Mode) err
 		Where("id = ? AND mode = ?", userId, mode).
 		UpdateColumn("replay_views", gorm.Expr("replay_views + ?", 1)).
 		Error
+}
+
+func (r *StatsRepository) ResetRanksByUserId(userId int) (int64, error) {
+	result := r.db.Model(&schemas.Stats{}).
+		Where("id = ?", userId).
+		Update("rank", 0)
+	return result.RowsAffected, result.Error
 }
 
 func (r *StatsRepository) ByMode(userId int, mode int, preload ...string) (*schemas.Stats, error) {

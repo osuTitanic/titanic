@@ -17,8 +17,34 @@ func (r *PermissionsRepository) CreateUserPermission(permission *schemas.UserPer
 	return r.db.Create(permission).Error
 }
 
+func (r *PermissionsRepository) CreateManyUserPermissions(userId int, permissions []string, rejected bool) error {
+	if len(permissions) == 0 {
+		return nil
+	}
+
+	entries := make([]*schemas.UserPermission, 0, len(permissions))
+	for _, permission := range permissions {
+		entries = append(entries, &schemas.UserPermission{
+			UserId:     userId,
+			Permission: permission,
+			Rejected:   rejected,
+		})
+	}
+	return r.db.Create(&entries).Error
+}
+
 func (r *PermissionsRepository) DeleteUserPermission(permission *schemas.UserPermission) error {
 	return r.db.Delete(permission).Error
+}
+
+func (r *PermissionsRepository) DeleteManyUserPermissions(userId int, permissions []string) error {
+	if len(permissions) == 0 {
+		return nil
+	}
+	return r.db.
+		Where("user_id = ? AND permission IN ?", userId, permissions).
+		Delete(&schemas.UserPermission{}).
+		Error
 }
 
 func (r *PermissionsRepository) DeleteUserPermissionByUserId(userId int) error {

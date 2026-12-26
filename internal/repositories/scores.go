@@ -59,6 +59,13 @@ func (r *ScoreRepository) UpdateByBeatmapId(updates *schemas.Score, columns ...s
 	return result.RowsAffected, result.Error
 }
 
+func (r *ScoreRepository) SetHiddenByUserId(userId int, hidden bool) (int64, error) {
+	result := r.db.Model(&schemas.Score{}).
+		Where("user_id = ?", userId).
+		Update("hidden", hidden)
+	return result.RowsAffected, result.Error
+}
+
 func (r *ScoreRepository) ById(id int64, preload ...string) (*schemas.Score, error) {
 	var score schemas.Score
 	err := Preloaded(r.db, preload).Where("id = ?", id).First(&score).Error
