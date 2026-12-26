@@ -102,6 +102,7 @@ func (client *OsuClient) DeliverPing() error {
 		// it only makes the client spam more requests to the server
 		return nil
 	}
+	client.LastPing = time.Now()
 	return client.io.WritePing(client.adapter)
 }
 

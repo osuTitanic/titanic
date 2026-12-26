@@ -50,6 +50,7 @@ type OsuClient struct {
 	Spectating bancho.Client
 
 	LastResponse time.Time
+	LastPing     time.Time
 	LastPong     time.Time
 
 	loggedIn bool
@@ -222,7 +223,6 @@ func (client *OsuClient) OnLoginReceived(
 	}
 
 	// TODO: Client verification
-	// TODO: Tournament client management
 	// TODO: Multiaccounting checks
 	// TODO: Activity submission
 	// TODO: Store login attempt in db
@@ -241,8 +241,18 @@ func (client *OsuClient) OnLoginReceived(
 		client.DeliverAnnouncement(maintenanceWarningStaff)
 	}
 
+	// Tournament client management
+	tourney := client.Info.IsTournamentClient()
+	tourneyAllowed := permissions.Has("bancho.tournament_client")
+
+	if tourney && !tourneyAllowed {
+		client.Logger.Warn("Login attempt failed", "reason", "no permission to use tournament client")
+		client.DeliverError(chio.InvalidLogin)
+		return false
+	}
+
 	// If we have another primary session online, we want to kick it out
-	if other, exists := client.app.Players.ByIdPrimary(client.Id()); exists {
+	if other, exists := client.app.Players.ByIdPrimary(client.Id()); exists && !tourney {
 		const otherLoginWarning = "Another player has logged in to your account, from another location." +
 			"Please change your password immediately, if this login was not authorized by you!"
 

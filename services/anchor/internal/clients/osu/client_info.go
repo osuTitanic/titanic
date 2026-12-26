@@ -182,6 +182,14 @@ func (info *ClientInfo) SupportsUniqueIDs() bool {
 	return info.Version.Build >= 20120506
 }
 
+func (info *ClientInfo) SupportsMarkAsRead() bool {
+	return info.Version.Build >= 20191220
+}
+
+func (info *ClientInfo) IsTournamentClient() bool {
+	return info.Version.Stream == "tourney"
+}
+
 func NewClientInfo(input string) (*ClientInfo, error) {
 	args := strings.Split(input, "|")
 
