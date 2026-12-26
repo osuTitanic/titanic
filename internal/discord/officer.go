@@ -23,6 +23,7 @@ const (
 	OfficerTagRegistration    OfficerTag = "registration"
 	OfficerTagScoreSubmission OfficerTag = "score-submission"
 	OfficerTagReports         OfficerTag = "reports"
+	OfficerTagModeration      OfficerTag = "moderation"
 )
 
 // TODO: Add separate webhook URLs for each tag
