@@ -224,7 +224,6 @@ func (client *OsuClient) OnLoginReceived(
 
 	// TODO: Client verification
 	// TODO: Multiaccounting checks
-	// TODO: Activity submission
 	// TODO: Store login attempt in db
 
 	if client.app.State.Config.BanchoMaintenance {
@@ -267,6 +266,15 @@ func (client *OsuClient) OnLoginReceived(
 	// Initialize status in redis
 	if err := client.SetStatusFull(client.app.State); err != nil {
 		client.Logger.Warn("Failed to store status in redis", "error", err)
+	}
+
+	// Broadcast login activity
+	err = client.app.State.BanchoEvents.Login(
+		context.Background(),
+		user, "bancho", "osu", client.Info.Version.String(),
+	)
+	if err != nil {
+		client.Logger.Warn("Failed to submit login activity", "error", err)
 	}
 
 	// Create our spectator channel

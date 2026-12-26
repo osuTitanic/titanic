@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/osuTitanic/titanic/internal/constants"
+	"github.com/osuTitanic/titanic/internal/schemas"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -90,6 +91,15 @@ func (dispatcher *EventDispatcher) Logout(ctx context.Context, userId int) error
 	}{
 		UserId: userId,
 	})
+}
+
+func (dispatcher *EventDispatcher) Login(ctx context.Context, user *schemas.User, location string, client string, version string) error {
+	return dispatcher.Activity(ctx, user.Id, nil, constants.ActivityUserLogin, map[string]any{
+		"username": user.Name,
+		"location": location,
+		"client":   client,
+		"version":  version,
+	}, false)
 }
 
 // TODO: Add other bancho events
