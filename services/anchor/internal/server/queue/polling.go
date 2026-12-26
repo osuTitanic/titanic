@@ -8,9 +8,9 @@ import (
 	"sync/atomic"
 )
 
-// HttpAdapter combines a http request & response, and a
+// PollingAdapter combines a http request & response, and a
 // packet queue into a single io.ReadWriteCloser
-type HttpAdapter struct {
+type PollingAdapter struct {
 	queue  *Queue
 	reader io.ReadCloser
 	writer io.Writer
@@ -22,12 +22,12 @@ type HttpAdapter struct {
 	onClose func()
 }
 
-func NewHttpAdapter() *HttpAdapter {
-	return &HttpAdapter{queue: New(queueCapacity)}
+func NewPollingAdapter() *PollingAdapter {
+	return &PollingAdapter{queue: New(queueCapacity)}
 }
 
 // SetOnClose registers a callback that runs once when the adapter is closed
-func (adapter *HttpAdapter) SetOnClose(onClose func()) {
+func (adapter *PollingAdapter) SetOnClose(onClose func()) {
 	adapter.closeMu.Lock()
 	adapter.onClose = onClose
 	adapter.closeMu.Unlock()
@@ -35,14 +35,14 @@ func (adapter *HttpAdapter) SetOnClose(onClose func()) {
 }
 
 // Attach sets a new http request body & response writer to this adapter
-func (adapter *HttpAdapter) Attach(body io.ReadCloser, writer io.Writer) {
+func (adapter *PollingAdapter) Attach(body io.ReadCloser, writer io.Writer) {
 	adapter.reqMu.Lock() // <- locked until Flush() is called by any request
 	adapter.reader = body
 	adapter.writer = writer
 }
 
 // Flush writes all queued packets to the active response writer
-func (adapter *HttpAdapter) Flush() error {
+func (adapter *PollingAdapter) Flush() error {
 	var writeErr error
 	var batch [writeBatchSize][]byte
 
@@ -78,7 +78,7 @@ func (adapter *HttpAdapter) Flush() error {
 }
 
 // Read reads incoming bytes from the current http request body
-func (adapter *HttpAdapter) Read(p []byte) (int, error) {
+func (adapter *PollingAdapter) Read(p []byte) (int, error) {
 	if adapter.closed.Load() {
 		return 0, net.ErrClosed
 	}
@@ -89,7 +89,7 @@ func (adapter *HttpAdapter) Read(p []byte) (int, error) {
 }
 
 // Write queues bytes to be sent on the current (or next) http response
-func (adapter *HttpAdapter) Write(p []byte) (int, error) {
+func (adapter *PollingAdapter) Write(p []byte) (int, error) {
 	if adapter.closed.Load() {
 		return 0, net.ErrClosed
 	}
@@ -112,7 +112,7 @@ func (adapter *HttpAdapter) Write(p []byte) (int, error) {
 
 // Close stops new writes but keeps currently queued packets so the client
 // can still receive them on a final poll, e.g. for login error messages
-func (adapter *HttpAdapter) Close() error {
+func (adapter *PollingAdapter) Close() error {
 	adapter.closeMu.Lock()
 
 	if adapter.closed.Swap(true) {
@@ -134,23 +134,23 @@ func (adapter *HttpAdapter) Close() error {
 }
 
 // Discard closes the queue and drops any remaining unsent packets
-func (adapter *HttpAdapter) Discard() {
+func (adapter *PollingAdapter) Discard() {
 	adapter.closed.Store(true)
 	adapter.queue.Close()
 }
 
 // Closed returns whether Close() / Discard() has been called
-func (adapter *HttpAdapter) Closed() bool {
+func (adapter *PollingAdapter) Closed() bool {
 	return adapter.closed.Load()
 }
 
 // HasPending returns whether there are queued packets waiting to be flushed
-func (adapter *HttpAdapter) HasPending() bool {
+func (adapter *PollingAdapter) HasPending() bool {
 	return adapter.queue.Len() > 0
 }
 
 // abort nukes everything immediately when a slow client fills up the queue
-func (adapter *HttpAdapter) abort() {
+func (adapter *PollingAdapter) abort() {
 	adapter.queue.Close()
 	go adapter.Close()
 }
