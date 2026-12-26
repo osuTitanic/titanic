@@ -36,6 +36,13 @@ func (r *ClientRepository) Update(updates *schemas.HardwareInfo, columns ...stri
 	)
 }
 
+func (r *ClientRepository) UpdateBannedByUserId(userId int, banned bool) (int64, error) {
+	result := r.db.Model(&schemas.HardwareInfo{}).
+		Where("user_id = ?", userId).
+		Update("banned", banned)
+	return result.RowsAffected, result.Error
+}
+
 func (r *ClientRepository) CreateVerified(client *schemas.HardwareVerified) error {
 	return r.db.Create(client).Error
 }
