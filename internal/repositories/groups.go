@@ -50,6 +50,14 @@ func (r *GroupRepository) CreateEntry(entry *schemas.GroupEntry) error {
 	return r.db.Create(entry).Error
 }
 
+func (r *GroupRepository) EnsureEntry(userId int, groupId int) error {
+	entry := &schemas.GroupEntry{
+		UserId:  userId,
+		GroupId: groupId,
+	}
+	return r.db.Clauses(clause.OnConflict{DoNothing: true}).Create(entry).Error
+}
+
 func (r *GroupRepository) UpdateEntry(updates *schemas.GroupEntry, columns ...string) (int64, error) {
 	return CommonUpdate(
 		r.db.Where("group_id = ? AND user_id = ?", updates.GroupId, updates.UserId),
