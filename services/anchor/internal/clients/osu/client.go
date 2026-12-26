@@ -70,12 +70,15 @@ func (client *OsuClient) close(ctx *server.Context) error {
 		client.Logger.Warn("Connection closed unexpectedly")
 	}
 
+	if client.Spectating != nil {
+		handleStopSpectating(ctx, client, nil)
+	}
+
 	session := client.Session()
 	ctx.Players.Remove(session)
 	ctx.Chat.RemoveClient(client)
 	client.ClearStatus(ctx.State)
 	client.Spectators = nil
-	client.Spectating = nil
 	client.loggedIn = false
 	return nil
 }

@@ -19,6 +19,7 @@ func handleStartSpectating(ctx *server.Context, client *OsuClient, hostId int32)
 		return nil
 	}
 
+	client.Logger.Info("Started spectating", "host", spectators.Host.Name())
 	client.Spectating = spectators.Host
 	spectators.Add(client)
 	return nil
@@ -31,13 +32,12 @@ func handleStopSpectating(ctx *server.Context, client *OsuClient, _ any) error {
 	}
 
 	spectators := ctx.Chat.GetSpectatorChannel(client.Spectating.Id())
-	if spectators == nil {
-		client.Logger.Warn("Failed to stop spectating", "error", "no spectator channel found")
-		client.Spectating = nil
-		return nil
+	if spectators != nil {
+		// Spectator channel may be nil if the host logged out
+		spectators.Remove(client, true)
 	}
 
-	spectators.Remove(client, true)
+	client.Logger.Info("Stopped spectating", "host", spectators.Host.Name())
 	client.Spectating = nil
 	return nil
 }
