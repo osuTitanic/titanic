@@ -239,7 +239,7 @@ func NewClientInfo(input string) (*ClientInfo, error) {
 		clientHashString = args[3]
 	}
 	if len(args) > 4 {
-		displayCity = args[4] == "1"
+		friendOnlyDMs = new(args[4] == "1")
 	}
 	if len(args) > 5 {
 		// Modded clients can specify a custom protocol
