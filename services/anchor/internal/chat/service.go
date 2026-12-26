@@ -83,13 +83,12 @@ func (service *ChatService) GetChannels() iter.Seq[*Channel] {
 func (service *ChatService) RemoveChannel(name string) bool {
 	service.mu.Lock()
 	channel, exists := service.channels[name]
-	if !exists {
-		service.mu.Unlock()
-		return false
-	}
-
 	delete(service.channels, name)
 	service.mu.Unlock()
+
+	if !exists {
+		return false
+	}
 
 	channel.RemoveAll() // <- kick all users out
 	return true
@@ -105,8 +104,10 @@ func (service *ChatService) CreateSpectatorChannel(host SpectatorHost) (*Spectat
 	service.spectatorChannels[host.Id()] = spec
 	service.mu.Unlock()
 
+	// The old channel will be "removed" essentially now
+	// since we don't track it in the map anymore
 	if old != nil {
-		old.RemoveAll()
+		old.RemoveAll() // <- kick all users out
 	}
 
 	service.logger.Info("Channel registered", "name", spec.name)
@@ -147,35 +148,38 @@ func (service *ChatService) GetSpectatorChannels() iter.Seq[*SpectatorChannel] {
 func (service *ChatService) RemoveSpectatorChannel(hostId int32) bool {
 	service.mu.Lock()
 	channel, exists := service.spectatorChannels[hostId]
-	if !exists {
-		service.mu.Unlock()
-		return false
-	}
-
 	delete(service.spectatorChannels, hostId)
 	service.mu.Unlock()
+
+	if !exists {
+		return false
+	}
 
 	channel.RemoveAll() // <- kick all users out
 	return true
 }
 
 func (service *ChatService) RemoveClient(client bancho.Client) {
+	// Remove client from all (public) channels
 	for channel := range service.GetChannels() {
 		channel.Remove(client, true)
 	}
 
 	service.mu.Lock()
-	spec, exists := service.spectatorChannels[client.Id()]
 
+	// Remove the spectator channel for this user
+	spec, exists := service.spectatorChannels[client.Id()]
 	// Check if the client we just removed was the host of a spectator channel
 	removeChannel := exists && spec.Host.Session() == client.Session()
+
 	if removeChannel {
 		delete(service.spectatorChannels, client.Id())
 	}
+
 	service.mu.Unlock()
 
 	if removeChannel {
-		spec.RemoveAll()
+		spec.RemoveAll() // <- kick all users out
 	}
 }
 
