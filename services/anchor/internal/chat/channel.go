@@ -118,15 +118,19 @@ func (channel *Channel) Add(client bancho.Client) bool {
 }
 
 func (channel *Channel) Remove(client bancho.Client, kick bool) bool {
-	cap, canReceive := bancho.ClientWith[capabilities.Channels](client)
+	if !channel.sessions.Remove(client.Session()) {
+		return false
+	}
 
-	if kick && canReceive {
-		cap.DeliverChannelRevoked(channel.Name())
+	if kick {
+		if cap, canReceive := bancho.ClientWith[capabilities.Channels](client); canReceive {
+			cap.DeliverChannelRevoked(channel.Name())
+		}
 	}
 
 	channel.broadcastPart(client)
 	channel.broadcastChannelUpdate()
-	return channel.sessions.Remove(client.Session())
+	return true
 }
 
 func (channel *Channel) RemoveAll() {
