@@ -33,6 +33,7 @@ func handleStopSpectating(ctx *server.Context, client *OsuClient, _ any) error {
 	spectators := ctx.Chat.GetSpectatorChannel(client.Spectating.Id())
 	if spectators == nil {
 		client.Logger.Warn("Failed to stop spectating", "error", "no spectator channel found")
+		client.Spectating = nil
 		return nil
 	}
 
