@@ -2,6 +2,7 @@ package bancho
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"sync"
 	"sync/atomic"
@@ -52,6 +53,8 @@ type ClientBase struct {
 
 	sessionId   SessionId
 	sessionOnce sync.Once
+
+	infringementMu sync.Mutex // ensure that only one infringement action can be done at a time
 
 	user  *schemas.User
 	stats [constants.ModeCount]*schemas.Stats

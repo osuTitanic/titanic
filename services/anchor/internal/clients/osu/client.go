@@ -247,7 +247,7 @@ func (client *OsuClient) OnLoginReceived(
 		return false
 	}
 
-	if valid := client.ValidateAccount(permissions); !valid {
+	if valid := client.ValidateHardware(permissions); !valid {
 		client.Logger.Warn("Login attempt failed", "reason", "multiaccounting")
 		return false
 	}
@@ -338,7 +338,7 @@ func (client *OsuClient) OnLoginSuccess() {
 	}
 	client.io.WriteChannelInfoComplete(client.adapter)
 
-	if client.Silenced() {
+	if client.Silenced(client.app.State) {
 		client.io.WriteSilenceInfo(client.adapter, int32(client.SilenceRemaining().Seconds()))
 	}
 
@@ -429,8 +429,14 @@ func (client *OsuClient) ValidateClient(permissions *permissions.Set) (bool, str
 	return true, ""
 }
 
-func (client *OsuClient) ValidateAccount(permissions *permissions.Set) bool {
+func (client *OsuClient) ValidateHardware(permissions *permissions.Set) bool {
+	if !client.Info.SupportsClientHash() {
+		// Client does not support HWIDs
+		return true
+	}
+
 	// TODO: ...
+
 	return true
 }
 

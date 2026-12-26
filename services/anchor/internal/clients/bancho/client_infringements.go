@@ -4,18 +4,37 @@ import (
 	"time"
 
 	"github.com/osuTitanic/titanic/internal/constants"
+	"github.com/osuTitanic/titanic/internal/infringements"
 	"github.com/osuTitanic/titanic/internal/state"
 )
 
-func (client *ClientBase) Silence(reason string, duration time.Duration) time.Time {
-	return time.Now() // TODO
+func (client *ClientBase) Silence(app *state.State, reason string, duration time.Duration) (until time.Time, err error) {
+	client.infringementMu.Lock()
+	defer client.infringementMu.Unlock()
+
+	if _, err := infringements.SilenceUser(app, client.user, duration, reason); err != nil {
+		return until, err
+	}
+	client.Reload(app)
+
+	if client.user.SilenceEnd == nil {
+		return until, nil
+	}
+	return *client.user.SilenceEnd, nil
 }
 
-func (client *ClientBase) Unsilence(expired bool) {
-	// TODO
+func (client *ClientBase) Unsilence(app *state.State, expired bool) error {
+	client.infringementMu.Lock()
+	defer client.infringementMu.Unlock()
+
+	if err := infringements.UnsilenceUser(app, client.user, expired); err != nil {
+		return err
+	}
+	client.Reload(app)
+	return nil
 }
 
-func (client *ClientBase) Silenced() bool {
+func (client *ClientBase) Silenced(app *state.State) bool {
 	if client.user == nil {
 		return false
 	}
@@ -27,7 +46,9 @@ func (client *ClientBase) Silenced() bool {
 	expired := time.Until(end) < 0
 
 	if expired {
-		client.Unsilence(true)
+		if err := client.Unsilence(app, true); err != nil {
+			client.Logger.Warn("Failed to unsilence user", "error", err)
+		}
 		return false
 	}
 
@@ -50,12 +71,31 @@ func (client *ClientBase) SilenceRemaining() time.Duration {
 	return remaining
 }
 
-func (client *ClientBase) Restrict(reason string, duration *time.Duration) {
-	// TODO
+func (client *ClientBase) Restrict(app *state.State, reason string, duration *time.Duration, autoban bool) error {
+	client.infringementMu.Lock()
+	defer client.infringementMu.Unlock()
+
+	var until *time.Time
+	if duration != nil {
+		until = new(time.Now().Add(*duration))
+	}
+
+	if _, err := infringements.RestrictUser(app, client.user, reason, until, autoban); err != nil {
+		return err
+	}
+	client.Reload(app)
+	return nil
 }
 
-func (client *ClientBase) Unrestrict() {
-	// TODO
+func (client *ClientBase) Unrestrict(app *state.State, restoreScores bool) error {
+	client.infringementMu.Lock()
+	defer client.infringementMu.Unlock()
+
+	if err := infringements.UnrestrictUser(app, client.user, restoreScores); err != nil {
+		return err
+	}
+	client.Reload(app)
+	return nil
 }
 
 func (client *ClientBase) Restricted(app *state.State) bool {
@@ -76,7 +116,9 @@ func (client *ClientBase) Restricted(app *state.State) bool {
 	}
 
 	if remaining <= 0 {
-		client.Unrestrict()
+		if err := client.Unrestrict(app, false); err != nil {
+			client.Logger.Warn("Failed to unrestrict user", "error", err)
+		}
 		return false
 	}
 
