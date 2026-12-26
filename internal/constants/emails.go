@@ -66,3 +66,15 @@ If that was not you, please ignore this email.
 --
 Titanic! | %s
 `
+
+const EmailNewLocationSubject = "Login from an unknown location"
+const EmailNewLocation = `Hi %s,
+
+We have noticed that your account was accessed from a new device in %s.
+If that was not you, please REPLY IMMEDIATELY and RESET YOUR PASSWORD, as your account may be in danger.
+
+You can reset your password here: %s/account/security
+
+--
+Titanic! | %s
+`
