@@ -76,3 +76,7 @@ httpServer.OnPanic(func(ctx *Context, recovered any) {
 - `Country` to resolve Cloudflare's `CF-IPCountry` header (`XX` if not found)
 
 Services can extend `HttpContext` to add other dependencies, authentication, templates, etc..
+
+## Profiling
+
+When built with the `debug` build tag (`go build -tags=debug <...>`), `HttpServer` automatically adds `net/http/pprof` endpoints under `/debug/pprof/`. Without this tag, `net/http/pprof` will not be compiled.

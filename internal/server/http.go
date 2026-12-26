@@ -291,7 +291,7 @@ type HttpServer[C any] struct {
 }
 
 func NewHttpServer[C any](host string, port int, name string, createContext HttpContextFactory[C]) *HttpServer[C] {
-	return &HttpServer[C]{
+	httpServer := &HttpServer[C]{
 		Host:           host,
 		Port:           port,
 		Name:           name,
@@ -300,6 +300,9 @@ func NewHttpServer[C any](host string, port int, name string, createContext Http
 		contextFactory: createContext,
 		panicHandler:   func(c C, err any) { panic(err) },
 	}
+	// Register pprof routes when -tags=debug is set
+	registerPProfRoutes(httpServer.Router)
+	return httpServer
 }
 
 // Handle registers a stdlib route pattern on the server.
@@ -352,6 +355,9 @@ func (server *HttpServer[C]) Serve(ctx context.Context) error {
 		"host", server.Host,
 		"port", server.Port,
 	)
+	if pprofEnabled {
+		server.Logger.Info("Exposed pprof endpoints", "path", "/debug/pprof/")
+	}
 
 	serveErrors := make(chan error, 1)
 	go func() {

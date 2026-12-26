@@ -7,7 +7,7 @@ tmp_dir = "tmp/deck"
 [build]
 args_bin = []
 bin = "./tmp/deck/main"
-cmd = "go build -tags=pppp -o ./tmp/deck/main ./services/deck/cmd/api/"
+cmd = "go build -tags=pppp,debug -o ./tmp/deck/main ./services/deck/cmd/api/"
 delay = 1000
 exclude_dir = [".github", ".data", "tmp", "migrations", "scripts"]
 exclude_file = []
