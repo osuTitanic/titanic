@@ -15,7 +15,9 @@ import (
 	"github.com/Lekuruu/chio-go"
 	"github.com/osuTitanic/titanic/internal/authentication"
 	internal "github.com/osuTitanic/titanic/internal/bancho"
+	"github.com/osuTitanic/titanic/internal/clients"
 	"github.com/osuTitanic/titanic/internal/constants"
+	"github.com/osuTitanic/titanic/internal/permissions"
 	"github.com/osuTitanic/titanic/internal/schemas"
 	"github.com/osuTitanic/titanic/internal/state"
 	"github.com/osuTitanic/titanic/services/anchor/internal/chat"
@@ -222,9 +224,6 @@ func (client *OsuClient) OnLoginReceived(
 		return false // can't continue without any stats!
 	}
 
-	// TODO: Client verification
-	// TODO: Multiaccounting checks
-
 	if client.app.State.Config.BanchoMaintenance {
 		const maintenanceWarning = "Bancho is currently in maintenance mode. Please check back later!"
 		const maintenanceWarningStaff = "Bancho is currently in maintenance mode. Type !system maintenance off to disable it."
@@ -239,7 +238,6 @@ func (client *OsuClient) OnLoginReceived(
 		client.DeliverAnnouncement(maintenanceWarningStaff)
 	}
 
-	// Tournament client management
 	tourney := client.Info.IsTournamentClient()
 	tourneyAllowed := permissions.Has("bancho.tournament_client")
 
@@ -248,6 +246,22 @@ func (client *OsuClient) OnLoginReceived(
 		client.DeliverError(chio.InvalidLogin)
 		return false
 	}
+
+	if valid := client.ValidateAccount(permissions); !valid {
+		client.Logger.Warn("Login attempt failed", "reason", "multiaccounting")
+		return false
+	}
+
+	if valid, response := client.ValidateClient(permissions); !valid {
+		response += " Scores submitted with this client will not be accepted."
+		client.Logger.Warn("Using unverified client")
+		// TODO: Send message through BanchoBot with `response`
+		// client.DeliverMessage()
+	}
+
+	/*
+	 * Login succeeded!
+	 */
 
 	// If we have another primary session online, we want to kick it out
 	if other, exists := client.app.Players.ByIdPrimary(client.Id()); exists && !tourney {
@@ -267,15 +281,6 @@ func (client *OsuClient) OnLoginReceived(
 		client.Logger.Warn("Failed to store status in redis", "error", err)
 	}
 
-	// Broadcast login activity
-	err = client.app.State.BanchoEvents.Login(
-		context.Background(),
-		user, "bancho", "osu", client.Info.Version.String(),
-	)
-	if err != nil {
-		client.Logger.Warn("Failed to submit login activity", "error", err)
-	}
-
 	// Store login in database
 	err = client.app.State.Logins.Create(&schemas.Login{
 		UserId:  user.Id,
@@ -285,6 +290,15 @@ func (client *OsuClient) OnLoginReceived(
 	})
 	if err != nil {
 		client.Logger.Warn("Failed to store login", "error", err)
+	}
+
+	// Broadcast login activity
+	err = client.app.State.BanchoEvents.Login(
+		context.Background(),
+		user, "bancho", "osu", client.Info.Version.String(),
+	)
+	if err != nil {
+		client.Logger.Warn("Failed to submit login activity", "error", err)
 	}
 
 	// Create our spectator channel
@@ -379,6 +393,45 @@ func (client *OsuClient) EnsureStats(user *schemas.User, app *state.State) error
 		}
 	}
 	return nil
+}
+
+func (client *OsuClient) ValidateClient(permissions *permissions.Set) (bool, string) {
+	if len(client.Info.Version.String()) > 25 {
+		return false, "Okay bro, at least pick a reasonable version name next time."
+	}
+
+	can_bypass := client.app.State.Config.DisableClientVerification ||
+		permissions.IsModerator() ||
+		permissions.Has("clients.validation.bypass")
+
+	if can_bypass {
+		return true, ""
+	}
+
+	cutoff := client.app.State.Config.BanchoClientCutoff
+
+	if cutoff > 0 && client.Info.Version.Build > cutoff {
+		return false, "The version of osu! you are using is too new. Please download an older version of osu!"
+	}
+
+	valid, err := clients.IsValidChecksum(
+		client.app.State,
+		client.Info.Version.ToInternal(),
+		client.Info.Identifier.ExecutableChecksum,
+	)
+	if err != nil {
+		client.Logger.Warn("Failed to validate client checksum", "error", err)
+	}
+	if !valid {
+		return false, "The version of osu! you are using has not been whitelisted. Please download a different version of osu!"
+	}
+
+	return true, ""
+}
+
+func (client *OsuClient) ValidateAccount(permissions *permissions.Set) bool {
+	// TODO: ...
+	return true
 }
 
 func (client *OsuClient) DistributeStats() {

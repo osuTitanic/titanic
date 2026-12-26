@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/osuTitanic/titanic/internal/clients"
 )
 
 // Empty client hash used for versions before b1661
@@ -29,6 +31,13 @@ type ClientVersion struct {
 	Stream   string
 
 	match string
+}
+
+func (version *ClientVersion) ToInternal() clients.Version {
+	return clients.Version{
+		Date:   version.Build,
+		Stream: version.Stream,
+	}
 }
 
 func (version *ClientVersion) Identifier() string {
