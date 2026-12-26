@@ -27,30 +27,9 @@ type AppContext struct {
 
 // ConnectionContext contains per-connection (or per-request) state
 type ConnectionContext struct {
-	Adapter    io.ReadWriteCloser
-	Protocol   ProtocolType
-	Identifier string
-
-	properties map[string]any // could be e.g. http headers
-}
-
-func (context *ConnectionContext) Set(name string, value any) {
-	if context.properties == nil {
-		context.properties = make(map[string]any)
-	}
-	context.properties[name] = value
-}
-
-func (context *ConnectionContext) Resolve[T any](name string) (result T, exists bool) {
-	item, ok := context.properties[name]
-	if !ok {
-		return result, false
-	}
-
-	result, ok = item.(T)
-	if !ok {
-		return result, false
-	}
-
-	return result, true
+	Adapter         io.ReadWriteCloser
+	Protocol        ProtocolType
+	Identifier      string
+	SessionId       bancho.SessionId
+	ProtocolVersion int
 }

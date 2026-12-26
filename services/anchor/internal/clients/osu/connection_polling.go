@@ -6,12 +6,9 @@ import (
 	"io"
 	"math"
 	"net"
-	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/Lekuruu/chio-go"
-	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
 	"github.com/osuTitanic/titanic/services/anchor/internal/server"
 )
 
@@ -19,16 +16,14 @@ import (
 var defaultOsuClient = chio.GetClient(math.MaxInt)
 
 func HandlePollingConnection(ctx *server.Context) {
-	token, _ := ctx.Resolve[string]("token")
-
-	// If no session token was sent, the client wants to log in
-	if token == "" {
+	// If no session id was sent by the client, the client wants to log in
+	if ctx.SessionId == "" {
 		onLogin(ctx)
 		return
 	}
 
 	// Otherwise we just handle packets
-	onRequest(token, ctx)
+	onRequest(ctx)
 }
 
 func onLogin(ctx *server.Context) {
@@ -64,18 +59,20 @@ func onLogin(ctx *server.Context) {
 		return
 	}
 
-	if responseHeaders, ok := ctx.Resolve[http.Header]("headers"); ok {
-		responseHeaders.Set("cho-token", string(client.Session()))
-		responseHeaders.Set("cho-protocol", strconv.Itoa(client.io.ProtocolVersion))
-	}
+	ctx.SessionId = client.Session()
+	ctx.ProtocolVersion = client.io.ProtocolVersion
 }
 
-func onRequest(token string, ctx *server.Context) {
-	session := bancho.SessionId(token)
-	base, exists := ctx.Players.BySession(session)
+func onRequest(ctx *server.Context) {
+	base, exists := ctx.Players.BySession(ctx.SessionId)
 	client, ok := base.(*OsuClient)
 
-	if !exists || !ok {
+	adapterMismatch := exists && ok && client.adapter != ctx.Adapter
+	if adapterMismatch {
+		client.Close("Session adapter closed")
+	}
+
+	if !exists || !ok || adapterMismatch {
 		defaultOsuClient.WriteRestart(ctx.Adapter, 0) // <- tell client to reconnect immediately
 		ctx.Adapter.Close()
 		return
