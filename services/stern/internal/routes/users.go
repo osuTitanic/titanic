@@ -56,7 +56,10 @@ func UserProfile(ctx *server.Context) {
 	}
 
 	if user == nil {
-		UserNotFound(ctx)
+		// We haven't been able to find that user by id
+		// A user may make the unfortunate decision to only use numbers
+		// inside their username, so lets see if we can find them
+		resolveUserByName(ctx, query)
 		return
 	}
 	if !canViewUser(ctx, user) {
