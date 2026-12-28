@@ -229,11 +229,11 @@ func (channel *Channel) SendMessage(sender bancho.Client, content string, app *s
 		"sender", sender.Name(),
 		"content", content,
 	)
-	msg := &Message{
-		sender:  sender,
-		content: content,
-		target:  channel.Name(),
-	}
+	msg := NewMessage(
+		sender,
+		content,
+		channel.Name(),
+	)
 	channel.broadcastMessage(msg, sender.Session())
 
 	if err := channel.publishMessage(msg, app); err != nil {

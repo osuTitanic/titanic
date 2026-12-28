@@ -11,7 +11,6 @@ import (
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/capabilities"
 	"github.com/osuTitanic/titanic/services/anchor/internal/models"
-	"github.com/osuTitanic/titanic/services/anchor/internal/players"
 )
 
 type ChatService struct {
@@ -215,7 +214,12 @@ func (service *ChatService) RemoveClient(client bancho.Client) {
 	}
 }
 
-func (service *ChatService) HandlePrivateMessage(sender bancho.Client, message models.Message, ps *players.PlayerService) {
+func (service *ChatService) HandlePrivateMessage(sender bancho.Client, content string, targets ...bancho.Client) {
+	if len(targets) == 0 {
+		return
+	}
+	targetName := targets[0].Name()
+
 	/*
 	 * TODO:
 	 * - Check if target is "peppy" (anti-cheat message)
@@ -233,11 +237,16 @@ func (service *ChatService) HandlePrivateMessage(sender bancho.Client, message m
 	service.logger.Info(
 		"Private message",
 		"from", sender.Name(),
-		"to", message.Target(),
-		"content", message.Content(),
+		"to", targetName,
+		"content", content,
 	)
 
-	for recipient := range ps.ByName(message.Target()) {
+	message := NewMessage(
+		sender,
+		content,
+		targetName,
+	)
+	for _, recipient := range targets {
 		cap, ok := bancho.ClientWith[capabilities.Chat](recipient)
 		if !ok {
 			continue

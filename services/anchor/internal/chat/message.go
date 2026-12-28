@@ -1,11 +1,21 @@
 package chat
 
-import "github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
+import (
+	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
+)
 
 type Message struct {
 	sender  bancho.Client
 	content string
 	target  string
+}
+
+func NewMessage(sender bancho.Client, content string, target string) *Message {
+	return &Message{
+		sender:  sender,
+		content: content,
+		target:  target,
+	}
 }
 
 func (msg *Message) Sender() string {

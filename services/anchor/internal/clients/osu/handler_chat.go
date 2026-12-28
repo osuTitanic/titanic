@@ -58,7 +58,9 @@ func handleSendMessage(client *OsuClient, message chio.Message) error {
 }
 
 func handleSendMessagePrivate(client *OsuClient, message chio.Message) error {
-	client.app.Chat.HandlePrivateMessage(client, message, client.app.Players)
+	targets := client.app.Players.ByName(message.Target())
+	content := message.Content()
+	client.app.Chat.HandlePrivateMessage(client, content, slices.Collect(targets)...)
 	return nil
 }
 
