@@ -19,8 +19,9 @@ func (r *ClientRepository) Create(client *schemas.HardwareInfo) error {
 	return r.db.Create(client).Error
 }
 
-func (r *ClientRepository) Ensure(client *schemas.HardwareInfo) error {
-	return r.db.Clauses(clause.OnConflict{DoNothing: true}).Create(client).Error
+func (r *ClientRepository) Ensure(client *schemas.HardwareInfo) (bool, error) {
+	result := r.db.Clauses(clause.OnConflict{DoNothing: true}).Create(client)
+	return result.RowsAffected > 0, result.Error
 }
 
 func (r *ClientRepository) Delete(client *schemas.HardwareInfo) error {
@@ -47,25 +48,6 @@ func (r *ClientRepository) UpdateBannedByUserId(userId int, banned bool) (int64,
 		Where("user_id = ?", userId).
 		Update("banned", banned)
 	return result.RowsAffected, result.Error
-}
-
-func (r *ClientRepository) ByUserHardware(
-	userId int,
-	adapters string,
-	uniqueId string,
-	diskSignature string,
-) (*schemas.HardwareInfo, error) {
-	var client schemas.HardwareInfo
-	err := r.db.
-		Where(
-			"user_id = ? AND adapters = ? AND unique_id = ? AND disk_signature = ?",
-			userId,
-			adapters,
-			uniqueId,
-			diskSignature,
-		).
-		First(&client).Error
-	return LookupResult(&client, err)
 }
 
 func (r *ClientRepository) ManyByHardware(
