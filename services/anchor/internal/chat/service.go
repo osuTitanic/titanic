@@ -127,7 +127,7 @@ func (service *ChatService) registerSpectatorChannel(channel *SpectatorChannel) 
 	}
 
 	service.spectatorChannels[channel.Host.Id()] = channel
-	service.logger.Info("Channel registered", "name", channel.name)
+	service.logger.Debug("Channel registered", "name", channel.name)
 	return true
 }
 

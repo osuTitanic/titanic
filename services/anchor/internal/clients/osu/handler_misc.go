@@ -47,7 +47,7 @@ func handleBeatmapInfo(client *OsuClient, request chio.BeatmapInfoRequest) error
 	}
 
 	client.Logger.Info(
-		"Got beatmap info request",
+		"Beatmap info request",
 		"filenames", request.FilenameCount(),
 		"ids", request.IdCount(),
 	)
@@ -111,7 +111,7 @@ func handleBeatmapInfo(client *OsuClient, request chio.BeatmapInfoRequest) error
 		}
 	}
 
-	client.Logger.Info("Sending beatmap info reply", "count", len(reply))
+	client.Logger.Debug("Sending beatmap info reply", "count", len(reply))
 	return client.io.WriteBeatmapInfoReply(client.adapter, chio.NewBeatmapInfoReply(reply...))
 }
 
