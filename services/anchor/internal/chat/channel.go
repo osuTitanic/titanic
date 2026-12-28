@@ -148,20 +148,36 @@ func (channel *Channel) ConsumeUpdate() bool {
 	return channel.needsUpdate.Swap(false)
 }
 
-func (channel *Channel) SendMessage(sender bancho.Client, content string) {
-	/*
-	 * TODO:
-	 * - Validate the message
-	 * 	- Check if sender is in channel
-	 *  - Check if sender has write permissions
-	 *  - Check if sender is silenced
-	 *  - Check sender message ratelimits
-	 * - Check for !<command> prefix & redirect message to BanchoBot
-	 * - Truncate message
-	 * - Apply chat filters & silence user if necessary
-	 * - Save message in database
-	 * - Broadcast message to webhook
-	 */
+func (channel *Channel) SendMessage(sender bancho.Client, content string, app *state.State) {
+	_, inChannel := channel.sessions.BySession(sender.Session())
+	if !inChannel {
+		if cap, ok := bancho.ClientWith[capabilities.Channels](sender); ok {
+			cap.DeliverChannelRevoked(channel.Name())
+		}
+		channel.logger.Info("Failed to deliver message", "from", sender.Name(), "reason", "User not in channel")
+		return
+	}
+
+	if !channel.CanWrite(sender) {
+		channel.logger.Info("Failed to deliver message", "from", sender.Name(), "reason", "Missing write permissions")
+		return
+	}
+	if sender.Silenced(app) {
+		channel.logger.Info("Failed to deliver message", "from", sender.Name(), "reason", "Sender was silenced")
+		return
+	}
+
+	if strings.HasPrefix(content, "!") {
+		// TODO: Redirect to BanchoBot
+		return
+	}
+
+	if len(content) > 512 {
+		content = content[:497] + "... (truncated)"
+	}
+
+	// TODO: Check sender message ratelimits
+	// TODO: Apply chat filters & silence user if necessary
 
 	channel.logger.Info(
 		"Message sent",

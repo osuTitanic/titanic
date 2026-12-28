@@ -3,6 +3,7 @@ package osu
 import (
 	"strings"
 
+	"github.com/osuTitanic/titanic/internal/state"
 	"github.com/osuTitanic/titanic/services/anchor/internal/chat"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
 	"github.com/osuTitanic/titanic/services/anchor/internal/models"
@@ -21,7 +22,7 @@ type mutableChannel interface {
 
 	Add(bancho.Client) bool
 	Remove(bancho.Client, bool) bool
-	SendMessage(bancho.Client, string)
+	SendMessage(bancho.Client, string, *state.State)
 }
 
 type resolvedChannel struct {

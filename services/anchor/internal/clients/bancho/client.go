@@ -36,6 +36,9 @@ type Client interface {
 	// WithRanking returns the given user with the preferred ranking type of the user
 	WithRanking(models.UserInfo) models.UserInfo
 
+	Silenced(app *state.State) bool
+	Restricted(app *state.State) bool
+
 	// Different capabilities will be attached to each client based on what the protocol can offer
 	// such as capabilities.Chat for IRC clients, or capabilities.Spectator for osu! clients
 }
