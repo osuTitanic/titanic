@@ -206,7 +206,7 @@ func (client *ClientBase) FriendIds() []int32 {
 		return []int32{}
 	}
 
-	result := make([]int32, len(client.user.Relationships))
+	result := make([]int32, 0, len(client.user.Relationships))
 	for _, entry := range client.user.Relationships {
 		if entry.Status != constants.RelationshipStatusFriend {
 			continue
