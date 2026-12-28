@@ -114,7 +114,7 @@ type Config struct {
 	BanchoIp                  string      `env:"PUBLIC_BANCHO_IP"`
 	DisableClientVerification bool        `env:"DISABLE_CLIENT_VERIFICATION" envDefault:"true"`
 	BanchoClientCutoff        int         `env:"BANCHO_CLIENT_CUTOFF"`
-	MultiplayerMaxSlots       int         `env:"MULTIPLAYER_MAX_SLOTS" envDefault:"8"`
+	MultiplayerMaxSlots       int         `env:"MULTIPLAYER_MAX_SLOTS" envDefault:"16"`
 
 	// Website configuration
 	FrontendHost          string      `env:"FRONTEND_HOST" envDefault:"localhost"`
