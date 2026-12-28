@@ -1,6 +1,7 @@
 package server
 
 import (
+	_ "embed"
 	"errors"
 	"log/slog"
 	"net"
@@ -21,6 +22,9 @@ import (
 //
 // 		 Maybe we could push some code of it away into clients/osu
 // 		 -> connection_http.go, but we'll see. For now this is alright.
+
+//go:embed index.html
+var anchorWebResponse []byte
 
 const (
 	httpReadHeaderTimeout = 5 * time.Second
@@ -93,6 +97,7 @@ func (s *HttpServer) handleGet(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Connection", "close")
 	w.WriteHeader(http.StatusOK)
+	w.Write(anchorWebResponse)
 }
 
 func (s *HttpServer) handlePost(w http.ResponseWriter, r *http.Request) {
