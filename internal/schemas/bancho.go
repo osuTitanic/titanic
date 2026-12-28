@@ -114,8 +114,8 @@ func (HardwareInfo) TableName() string {
 }
 
 type HardwareVerified struct {
-	Type int    `gorm:"column:type;primaryKey"`
-	Hash string `gorm:"column:hash;primaryKey"`
+	Type constants.HardwareType `gorm:"column:type;primaryKey"`
+	Hash string                 `gorm:"column:hash;primaryKey"`
 }
 
 func (HardwareVerified) TableName() string {
