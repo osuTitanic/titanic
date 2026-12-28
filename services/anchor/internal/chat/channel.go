@@ -179,6 +179,7 @@ func (channel *Channel) SendMessage(sender bancho.Client, content string, app *s
 	}
 
 	if strings.HasPrefix(content, "!") {
+		// TODO: Ignore if banchobot sent this
 		// TODO: Redirect to BanchoBot
 		return
 	}
@@ -188,7 +189,29 @@ func (channel *Channel) SendMessage(sender bancho.Client, content string, app *s
 	}
 
 	// TODO: Check sender message ratelimits
-	// TODO: Apply chat filters & silence user if necessary
+	// TODO: Ignore chat filters for banchobot
+
+	if channel.filter != nil {
+		filtered, timeout, blocked := channel.filter.Apply(content)
+		content = filtered
+
+		if blocked {
+			reason := fmt.Sprintf("Inappropriate discussion in %s", channel.Name())
+
+			_, err := sender.Silence(app, reason, timeout)
+			if err != nil {
+				channel.logger.Warn("Failed to silence sender", "sender", sender.Name(), "error", err)
+			}
+			if cap, ok := bancho.ClientWith[capabilities.Notifications](sender); ok {
+				cap.DeliverInfringementDuration(sender.SilenceRemaining())
+			}
+
+			if err := app.Officer.Call(discord.OfficerTagModeration, fmt.Sprintf("Message: %s", content)); err != nil {
+				channel.logger.Warn("Failed to notify officer", "error", err)
+			}
+			return
+		}
+	}
 
 	channel.logger.Info(
 		"Message sent",
