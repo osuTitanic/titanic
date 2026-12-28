@@ -1,11 +1,17 @@
 package chat
 
 import (
+	"errors"
+	"fmt"
 	"log/slog"
+	"slices"
+	"strings"
 	"sync/atomic"
 
 	"github.com/Lekuruu/chio-go"
+	"github.com/osuTitanic/titanic/internal/discord"
 	"github.com/osuTitanic/titanic/internal/schemas"
+	"github.com/osuTitanic/titanic/internal/state"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/capabilities"
 	"github.com/osuTitanic/titanic/services/anchor/internal/models"
@@ -184,14 +190,15 @@ func (channel *Channel) SendMessage(sender bancho.Client, content string, app *s
 		"sender", sender.Name(),
 		"content", content,
 	)
-
 	msg := &Message{
 		sender:  sender,
 		content: content,
 		target:  channel.Name(),
 	}
-	for session := range channel.sessions.With[capabilities.Chat](sender.Session()) {
-		session.DeliverMessage(msg)
+	channel.broadcastMessage(msg, sender.Session())
+
+	if err := channel.publishMessage(msg, app); err != nil {
+		channel.logger.Warn("Failed to publish message", "error", err)
 	}
 }
 
@@ -211,4 +218,57 @@ func (channel *Channel) broadcastRevoked() {
 	for user := range channel.sessions.With[capabilities.Channels]() {
 		user.DeliverChannelRevoked(channel.Name())
 	}
+}
+
+func (channel *Channel) broadcastMessage(msg *Message, ignore ...bancho.SessionId) {
+	for session := range channel.sessions.With[capabilities.Chat](ignore...) {
+		session.DeliverMessage(msg)
+	}
+}
+
+func (channel *Channel) publishMessage(msg *Message, app *state.State) (err error) {
+	// TODO: We should consider offloading database writes to a background task
+	// 		 Same goes for webhook submission
+
+	/* Publish to database */
+
+	err = app.Messages.Create(&schemas.Message{
+		SenderId: int(msg.SenderId()),
+		Target:   msg.Target(),
+		Message:  msg.Content(),
+	})
+	if err != nil {
+		err = fmt.Errorf("database: %w", err)
+	}
+
+	/* Publish to webhook */
+
+	if app.Config.ChatWebhookUrl == "" {
+		// disabled
+		return
+	}
+	if !slices.Contains(app.Config.ChatWebhookChannels, channel.Name()) {
+		// channel not mirrored
+		return
+	}
+
+	// Prevent @ mentions from being parsed as mentions
+	messageContent := strings.ReplaceAll(msg.Content(), "@", "@\u200b")
+
+	// Replace \x01ACTION with username
+	messageContent = strings.ReplaceAll(messageContent, "\x01ACTION", "*"+msg.Sender())
+	messageContent = strings.TrimSuffix(messageContent, "\x01")
+
+	avatarUrl := fmt.Sprintf(
+		"%s/a/%d",
+		app.Config.OsuBaseUrl(),
+		msg.SenderId(),
+	)
+	webhook := discord.Webhook{
+		URL:       app.Config.ChatWebhookUrl,
+		Content:   new(messageContent),
+		Username:  new(msg.Sender()),
+		AvatarURL: new(avatarUrl),
+	}
+	return errors.Join(err, webhook.Post())
 }
