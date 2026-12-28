@@ -37,6 +37,11 @@ type Client interface {
 	WithRanking(models.UserInfo) models.UserInfo
 
 	Silenced(app *state.State) bool
+	Silence(app *state.State, reason string, duration time.Duration) (time.Time, error)
+	SilenceRemaining() time.Duration
+
+	Restrict(app *state.State, reason string, duration *time.Duration, autoban bool) error
+	Unrestrict(app *state.State, restoreScores bool) error
 	Restricted(app *state.State) bool
 
 	// Different capabilities will be attached to each client based on what the protocol can offer
