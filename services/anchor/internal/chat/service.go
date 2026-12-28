@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/osuTitanic/titanic/internal/schemas"
+	"github.com/osuTitanic/titanic/internal/state"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/capabilities"
 	"github.com/osuTitanic/titanic/services/anchor/internal/models"
@@ -20,6 +21,7 @@ type ChatService struct {
 	spectatorChannels map[int32]*SpectatorChannel
 	// multiplayerChannels map[int32]*MultiplayerChannel
 
+	filter *ChatFilter
 	logger *slog.Logger
 }
 
@@ -27,8 +29,37 @@ func NewChatService() *ChatService {
 	return &ChatService{
 		spectatorChannels: make(map[int32]*SpectatorChannel),
 		channels:          make(map[string]*Channel),
+		filter:            NewChatFilter(),
 		logger:            slog.Default().With("component", "ChatService"),
 	}
+}
+
+func (service *ChatService) Setup(app *state.State, banchobot bancho.Client) error {
+	if err := service.filter.Populate(app.Filters); err != nil {
+		return err
+	}
+
+	channels, err := app.Channels.All()
+	if err != nil {
+		return err
+	}
+
+	for _, channel := range channels {
+		instance, ok := service.CreateChannel(channel, banchobot)
+		if !ok {
+			app.Logger.Warn("Failed to create channel", "name", channel.Name)
+			continue
+		}
+		// Channels like #osu & #announce should be automatically joined upon login
+		instance.SetAutojoin(slices.Contains(app.Config.AutojoinChannels, instance.Name()))
+		instance.SetFilter(service.filter)
+	}
+
+	// Let BanchoBot join all channels
+	for channel := range service.GetChannels() {
+		channel.Add(banchobot)
+	}
+	return nil
 }
 
 /* Regular Channels */

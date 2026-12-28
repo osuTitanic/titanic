@@ -71,6 +71,7 @@ func (filter *ChatFilter) Populate(repo *repositories.ChatFilterRepository) erro
 	}
 
 	filter.filters = compiled
+	filter.logger.Info("Loaded & compiled chat filters", "count", len(compiled))
 	return nil
 }
 

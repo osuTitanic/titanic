@@ -31,6 +31,7 @@ type Channel struct {
 
 	sessions *bancho.SessionCollection[bancho.Client]
 	logger   *slog.Logger
+	filter   *ChatFilter
 
 	needsUpdate atomic.Bool
 }
@@ -80,6 +81,10 @@ func (channel *Channel) Public() bool {
 
 func (channel *Channel) SetModerated(moderated bool) {
 	channel.moderated = moderated
+}
+
+func (channel *Channel) SetFilter(filter *ChatFilter) {
+	channel.filter = filter
 }
 
 func (channel *Channel) CanRead(client models.UserPresence) bool {
