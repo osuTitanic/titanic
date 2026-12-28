@@ -102,7 +102,6 @@ func (client *OsuClient) close() {
 		client.app.Players.Remove(session)
 		client.app.Chat.RemoveClient(client)
 		client.ClearStatus(client.app.State)
-		client.Spectators = nil
 		client.loggedIn = false
 	})
 }
