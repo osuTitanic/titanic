@@ -101,7 +101,7 @@ services:
         soft: 16384
         hard: 32768
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost || exit 1"]
+      test: ["CMD", "/app/anchor", "healthcheck", "http://127.0.0.1:80/"]
       interval: 15s
       timeout: 10s
       retries: 10

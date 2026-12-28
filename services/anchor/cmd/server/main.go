@@ -9,6 +9,7 @@ import (
 	"github.com/osuTitanic/titanic/services/anchor/internal/server"
 	"github.com/osuTitanic/titanic/services/anchor/internal/tasks"
 
+	"github.com/osuTitanic/titanic/internal/healthchecks"
 	"github.com/osuTitanic/titanic/internal/logging"
 	"github.com/osuTitanic/titanic/internal/state"
 
@@ -16,6 +17,11 @@ import (
 )
 
 func main() {
+	// Run a healthcheck if passed as an argument, e.g. for docker
+	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
+		os.Exit(healthchecks.RunHttp(os.Args[2:]))
+	}
+
 	logging.SetDefault("titanic", slog.LevelDebug)
 
 	app, err := state.NewState(".env")

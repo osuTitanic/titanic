@@ -10,6 +10,7 @@ import (
 	"syscall"
 
 	"github.com/osuTitanic/titanic/internal/discord"
+	"github.com/osuTitanic/titanic/internal/healthchecks"
 	"github.com/osuTitanic/titanic/internal/state"
 	"github.com/osuTitanic/titanic/services/deck/internal/routes"
 	"github.com/osuTitanic/titanic/services/deck/internal/server"
@@ -120,7 +121,7 @@ func PanicHandler(ctx *server.Context, recovered any) {
 func main() {
 	// Run a healthcheck if passed as an argument, e.g. for docker
 	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
-		os.Exit(runHealthcheck(os.Args[2:]))
+		os.Exit(healthchecks.RunHttp(os.Args[2:]))
 	}
 
 	app, err := state.NewState(".env")
