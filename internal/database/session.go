@@ -26,7 +26,7 @@ func CreateSession(cfg *config.Config) (*gorm.DB, error) {
 
 	db, err := gorm.Open(postgres.New(postgres.Config{Conn: pool}), &gorm.Config{
 		Logger:      NewGormLogger(),
-		PrepareStmt: true, // TODO: Benchmark this change to see if it actually improves performance
+		PrepareStmt: false,
 	})
 	if err != nil {
 		return nil, err
