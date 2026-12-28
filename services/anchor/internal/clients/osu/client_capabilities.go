@@ -135,6 +135,10 @@ func (client *OsuClient) DeliverAwayNotice(string) error {
 	return nil // TODO
 }
 
+func (client *OsuClient) DeliverTargetSilenced(targetName string) error {
+	return client.io.WriteTargetIsSilenced(client.adapter, targetName)
+}
+
 func (client *OsuClient) DeliverChannelJoined(channel models.Channel) error {
 	return client.io.WriteChannelJoinSuccess(client.adapter, client.resolveChannelName(channel.Name()))
 }
