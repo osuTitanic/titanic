@@ -90,6 +90,23 @@ func (service *PlayerService) ByIdPrimary(id int32) (bancho.Client, bool) {
 	return client, exists
 }
 
+func (service *PlayerService) ByIdsPrimary(ids []int32) iter.Seq[bancho.Client] {
+	if len(ids) == 0 {
+		return slices.Values[[]bancho.Client](nil)
+	}
+
+	service.mu.RLock()
+	clients := make([]bancho.Client, 0, len(ids))
+	for _, id := range ids {
+		if client, exists := service.primaries[id]; exists {
+			clients = append(clients, client)
+		}
+	}
+	service.mu.RUnlock()
+
+	return slices.Values(clients)
+}
+
 func (service *PlayerService) ByIdExists(id int32) bool {
 	return service.sessions.ByIdExists(id)
 }

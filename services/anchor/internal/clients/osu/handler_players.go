@@ -35,10 +35,8 @@ func handlePresenceRequest(client *OsuClient, ids []int32) error {
 		return nil
 	}
 
-	for _, id := range ids {
-		if player, exists := client.app.Players.ByIdPrimary(id); exists {
-			client.io.WriteUserPresence(client.adapter, client.WithRanking(player))
-		}
+	for player := range client.app.Players.ByIdsPrimary(ids) {
+		client.io.WriteUserPresence(client.adapter, client.WithRanking(player))
 	}
 	return nil
 }
@@ -54,13 +52,11 @@ func handleStatsRequest(client *OsuClient, ids []int32) error {
 		return nil
 	}
 
-	for _, id := range ids {
-		if client.Id() == id {
+	for player := range client.app.Players.ByIdsPrimary(ids) {
+		if client.Id() == player.Id() {
 			continue
 		}
-		if player, exists := client.app.Players.ByIdPrimary(id); exists {
-			client.DeliverStatsForced(player)
-		}
+		client.DeliverStatsForced(player)
 	}
 	return nil
 }
