@@ -25,6 +25,7 @@ import (
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/capabilities"
 	"github.com/osuTitanic/titanic/services/anchor/internal/models"
 	"github.com/osuTitanic/titanic/services/anchor/internal/server"
+	"github.com/osuTitanic/titanic/services/anchor/internal/util"
 )
 
 type OsuClient struct {
@@ -55,6 +56,9 @@ type OsuClient struct {
 	LastPing     time.Time
 	LastPong     time.Time
 
+	messageLimiter *util.RateLimiter
+	inviteLimiter  *util.RateLimiter
+
 	loggedIn bool
 
 	closeScheduled atomic.Bool
@@ -71,6 +75,8 @@ func NewOsuClient(ctx *server.Context) *OsuClient {
 		Identifier:     ctx.Identifier,
 		Protocol:       ctx.Protocol,
 		PresenceFilter: PresenceFilterAll,
+		messageLimiter: util.NewRateLimiter(60, time.Minute, 10*time.Second),
+		inviteLimiter:  util.NewRateLimiter(10, time.Second*20, 10*time.Second),
 		app:            ctx.AppContext,
 		adapter:        ctx.Adapter,
 	}
