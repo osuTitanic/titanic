@@ -24,3 +24,9 @@ func (r *ChatFilterRepository) Delete(filter *schemas.ChatFilter) error {
 func (r *ChatFilterRepository) Update(updates *schemas.ChatFilter, columns ...string) (int64, error) {
 	return CommonUpdate(r.db, updates, columns...)
 }
+
+func (r *ChatFilterRepository) All() ([]*schemas.ChatFilter, error) {
+	var filters []*schemas.ChatFilter
+	err := r.db.Order("created_at ASC").Find(&filters).Error
+	return filters, err
+}
