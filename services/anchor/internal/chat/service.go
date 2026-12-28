@@ -1,11 +1,14 @@
 package chat
 
 import (
+	"fmt"
 	"iter"
 	"log/slog"
 	"slices"
+	"strings"
 	"sync"
 
+	"github.com/osuTitanic/titanic/internal/discord"
 	"github.com/osuTitanic/titanic/internal/schemas"
 	"github.com/osuTitanic/titanic/internal/state"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
@@ -214,25 +217,78 @@ func (service *ChatService) RemoveClient(client bancho.Client) {
 	}
 }
 
-func (service *ChatService) HandlePrivateMessage(sender bancho.Client, content string, targets ...bancho.Client) {
+func (service *ChatService) HandlePrivateMessage(sender bancho.Client, app *state.State, content string, targets ...bancho.Client) {
 	if len(targets) == 0 {
+		// TODO: Check if we can channel revoke here
 		return
 	}
-	targetName := targets[0].Name()
+	target := targets[0]
+	targetName := target.Name()
 
-	/*
-	 * TODO:
-	 * - Check if target is "peppy" (anti-cheat message)
-	 * - Check if target has blocked sender and vice versa
-	 * - Check if either user is silenced
-	 * - Check friend-only DMs
-	 * - Check message ratelimits
-	 * - Check !<command> prefix & redirect message to BanchoBot
-	 * - Apply message filters & silence if applicable
-	 * - Truncate message
-	 * - Store message in database
-	 * - Enqueue away message, if applicable
-	 */
+	if target.Id() == sender.Id() {
+		// can't message yourself dumbass
+		return
+	}
+
+	// TODO: Check if target has blocked sender and vice versa
+	// TODO: Check friend-only DMs
+
+	// Check silence status
+	if sender.Silenced(app) {
+		service.logger.Info("Failed to deliver private message", "from", sender.Name(), "to", targetName, "reason", "Sender was silenced")
+		return
+	}
+	if target.Silenced(app) {
+		if cap, ok := bancho.ClientWith[capabilities.Chat](sender); ok {
+			// tell the client that the user they're trying to message is silenced
+			cap.DeliverTargetSilenced(targetName)
+		}
+		service.logger.Info("Failed to deliver private message", "from", sender.Name(), "to", targetName, "reason", "Target was silenced")
+		return
+	}
+
+	// Check for ratelimits
+	cap, ok := bancho.ClientWith[capabilities.Chat](sender)
+	if !ok {
+		return
+	}
+	if !cap.AllowMessage() {
+		service.logger.Info("Failed to deliver private message", "from", sender.Name(), "to", targetName, "reason", "Ratelimited")
+		// TODO: Send message from banchobot telling the user to slow down
+		return
+	}
+
+	if strings.HasPrefix(strings.TrimSpace(content), "!") || target.Id() == 1 {
+		// TODO: Redirect to BanchoBot
+		return
+	}
+
+	if len(content) > 512 {
+		content = content[:497] + "... (truncated)"
+	}
+
+	// TODO: Ignore chat filters for banchobot
+
+	if service.filter != nil {
+		filtered, timeout, blocked := service.filter.Apply(content)
+		content = filtered
+
+		if blocked {
+			reason := "Inappropriate discussion in private messages"
+
+			if _, err := sender.Silence(app, reason, timeout); err != nil {
+				service.logger.Warn("Failed to silence sender", "sender", sender.Name(), "error", err)
+			}
+			if cap, ok := bancho.ClientWith[capabilities.Notifications](sender); ok {
+				cap.DeliverInfringementDuration(sender.SilenceRemaining())
+			}
+
+			if err := app.Officer.Call(discord.OfficerTagModeration, fmt.Sprintf("Message: %s", content)); err != nil {
+				service.logger.Warn("Failed to notify officer", "error", err)
+			}
+			return
+		}
+	}
 
 	service.logger.Info(
 		"Private message",
@@ -253,6 +309,18 @@ func (service *ChatService) HandlePrivateMessage(sender bancho.Client, content s
 		}
 		cap.DeliverMessage(message)
 	}
+
+	err := app.Messages.CreatePrivate(&schemas.DirectMessage{
+		SenderId: int(sender.Id()),
+		TargetId: int(target.Id()),
+		Message:  content,
+		Read:     true, // TODO: Check for mark-as-read support
+	})
+	if err != nil {
+		service.logger.Warn("Failed to store private message", "error", err)
+	}
+	// TODO: We should consider offloading database writes to a background task
+	// TODO: Enqueue away message, if applicable
 }
 
 // Same function as in SessionCollection

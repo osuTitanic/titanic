@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/Lekuruu/chio-go"
+	"github.com/osuTitanic/titanic/internal/discord"
 )
 
 var clientChannels = []string{
@@ -58,9 +59,27 @@ func handleSendMessage(client *OsuClient, message chio.Message) error {
 }
 
 func handleSendMessagePrivate(client *OsuClient, message chio.Message) error {
+	if message.Target() == "peppy" {
+		// This could be an internal osu! anti-cheat message
+		err := client.app.State.Officer.Call(
+			discord.OfficerTagModeration,
+			fmt.Sprintf("%s tried to message peppy: %q", client.Name(), message.Content()),
+		)
+		if err != nil {
+			client.Logger.Warn("Failed to notify officer", "error", err)
+		}
+		return nil
+	}
+
+	// Target user may have multiple clients that we need to send the message to
 	targets := client.app.Players.ByName(message.Target())
-	content := message.Content()
-	client.app.Chat.HandlePrivateMessage(client, content, slices.Collect(targets)...)
+
+	client.app.Chat.HandlePrivateMessage(
+		client,
+		client.app.State,
+		message.Content(),
+		slices.Collect(targets)...,
+	)
 	return nil
 }
 
