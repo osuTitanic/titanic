@@ -120,6 +120,13 @@ func (client *OsuClient) HasTimedOut() bool {
  * Chat
  */
 
+func (client *OsuClient) AllowMessage() bool {
+	if client.messageLimiter == nil {
+		return true
+	}
+	return client.messageLimiter.Allow()
+}
+
 func (client *OsuClient) DeliverMessage(msg models.Message) error {
 	return client.io.WriteMessage(client.adapter, client.resolveChannelMessage(msg))
 }

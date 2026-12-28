@@ -3,6 +3,7 @@ package capabilities
 import "github.com/osuTitanic/titanic/services/anchor/internal/models"
 
 type Chat interface {
+	AllowMessage() bool
 	DeliverMessage(models.Message) error
 	DeliverAwayNotice(string) error
 }

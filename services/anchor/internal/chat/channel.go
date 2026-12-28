@@ -169,12 +169,24 @@ func (channel *Channel) SendMessage(sender bancho.Client, content string, app *s
 		return
 	}
 
+	// Check send permissions
 	if !channel.CanWrite(sender) {
 		channel.logger.Info("Failed to deliver message", "from", sender.Name(), "reason", "Missing write permissions")
 		return
 	}
 	if sender.Silenced(app) {
 		channel.logger.Info("Failed to deliver message", "from", sender.Name(), "reason", "Sender was silenced")
+		return
+	}
+
+	// Check for ratelimits
+	cap, ok := bancho.ClientWith[capabilities.Chat](sender)
+	if !ok {
+		return
+	}
+	if !cap.AllowMessage() {
+		channel.logger.Info("Failed to deliver message", "from", sender.Name(), "reason", "Ratelimited")
+		// TODO: Send message from banchobot telling the user to slow down
 		return
 	}
 
@@ -188,7 +200,6 @@ func (channel *Channel) SendMessage(sender bancho.Client, content string, app *s
 		content = content[:497] + "... (truncated)"
 	}
 
-	// TODO: Check sender message ratelimits
 	// TODO: Ignore chat filters for banchobot
 
 	if channel.filter != nil {
