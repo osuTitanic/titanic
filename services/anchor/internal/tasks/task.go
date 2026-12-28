@@ -18,6 +18,7 @@ func Dispatch(ctx *server.AppContext) *scheduler.Scheduler {
 	// TODO: Add multiplayer lobby cleanup task
 
 	s.Add(scheduler.Every(12*time.Second), dispatcher(Ping, ctx)).SetLogger("tasks/ping")
+	s.Add(scheduler.Every(8*time.Second), dispatcher(UpdateChannels, ctx)).SetLogger("tasks/channels")
 	s.Start()
 	return s
 }

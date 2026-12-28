@@ -2,6 +2,7 @@ package chat
 
 import (
 	"log/slog"
+	"sync/atomic"
 
 	"github.com/Lekuruu/chio-go"
 	"github.com/osuTitanic/titanic/internal/schemas"
@@ -24,6 +25,8 @@ type Channel struct {
 
 	sessions *bancho.SessionCollection[bancho.Client]
 	logger   *slog.Logger
+
+	needsUpdate atomic.Bool
 }
 
 func NewChannel(channelSchema *schemas.Channel, owner models.UserInfo) *Channel {
@@ -112,7 +115,7 @@ func (channel *Channel) Add(client bancho.Client) bool {
 			"session", client.Session(),
 		)
 		channel.broadcastJoin(client)
-		channel.broadcastChannelUpdate()
+		channel.needsUpdate.Store(true)
 	}
 	return success
 }
@@ -129,13 +132,20 @@ func (channel *Channel) Remove(client bancho.Client, kick bool) bool {
 	}
 
 	channel.broadcastPart(client)
-	channel.broadcastChannelUpdate()
+	channel.needsUpdate.Store(true)
 	return true
 }
 
 func (channel *Channel) RemoveAll() {
 	channel.broadcastRevoked()
 	channel.sessions.Clear()
+	channel.needsUpdate.Store(true)
+}
+
+// ConsumeUpdate returns whether this channel needs an
+// update & resets the flag. Used by the channel update task.
+func (channel *Channel) ConsumeUpdate() bool {
+	return channel.needsUpdate.Swap(false)
 }
 
 func (channel *Channel) SendMessage(sender bancho.Client, content string) {
@@ -179,14 +189,6 @@ func (channel *Channel) broadcastPart(target bancho.Client) {
 	for user := range channel.sessions.With[capabilities.ChannelMembers]() {
 		user.DeliverChannelMemberLeft(channel, target)
 	}
-}
-
-func (channel *Channel) broadcastChannelUpdate() {
-	for user := range channel.sessions.With[capabilities.Channels]() {
-		user.DeliverChannelUpdate(channel)
-	}
-	// TODO: these updates can be pretty expensive.
-	// 		 ideally, we want to queue these updates and perform them on a less frequent schedule.
 }
 
 func (channel *Channel) broadcastRevoked() {
