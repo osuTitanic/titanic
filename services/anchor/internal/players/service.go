@@ -15,17 +15,15 @@ type PlayerService struct {
 	mu sync.RWMutex
 
 	sessions  *bancho.SessionCollection[bancho.Client]
-	primaries map[int32]bancho.SessionId // map of primary sessions for each user
+	primaries map[int32]bancho.Client // map of primary sessions for each user
 	logger    *slog.Logger
 }
-
-// TODO: Perhaps store primaries as map[int32]bancho.Client to avoid an extra lookup
 
 func NewPlayerService() *PlayerService {
 	return &PlayerService{
 		sessions:  bancho.NewSessionCollection[bancho.Client](),
 		logger:    slog.Default().With("component", "PlayerService"),
-		primaries: make(map[int32]bancho.SessionId),
+		primaries: make(map[int32]bancho.Client),
 	}
 }
 
@@ -62,7 +60,7 @@ func (service *PlayerService) Remove(session bancho.SessionId) bool {
 	}
 
 	// Remove the primary session, if that one has just quit
-	if service.primaries[userId] == session {
+	if primary, exists := service.primaries[userId]; exists && primary.Session() == session {
 		delete(service.primaries, userId)
 
 		// Now that we have removed the primary session,
@@ -89,11 +87,7 @@ func (service *PlayerService) ByIdPrimary(id int32) (bancho.Client, bool) {
 	service.mu.RLock()
 	client, exists := service.primaries[id]
 	service.mu.RUnlock()
-
-	if !exists {
-		return nil, false
-	}
-	return service.BySession(client)
+	return client, exists
 }
 
 func (service *PlayerService) ByIdExists(id int32) bool {
@@ -121,28 +115,25 @@ func (service *PlayerService) Primary() iter.Seq[bancho.Client] {
 	defer service.mu.RUnlock()
 
 	clients := make([]bancho.Client, 0, len(service.primaries))
-	for _, session := range service.primaries {
-		client, exists := service.sessions.BySession(session)
-		if exists {
-			clients = append(clients, client)
-		}
+	for _, client := range service.primaries {
+		clients = append(clients, client)
 	}
 
 	return slices.Values(clients)
 }
 
 func (service *PlayerService) PrimaryWith[E any]() iter.Seq[E] {
-	return func(yield func(E) bool) {
-		for client := range service.Primary() {
-			typed, ok := any(client).(E)
-			if !ok {
-				continue
-			}
-			if !yield(typed) {
-				return
-			}
+	service.mu.RLock()
+	defer service.mu.RUnlock()
+
+	clients := make([]E, 0, len(service.primaries))
+	for _, client := range service.primaries {
+		if typed, ok := any(client).(E); ok {
+			clients = append(clients, typed)
 		}
 	}
+
+	return slices.Values(clients)
 }
 
 /* Broadcasts */
@@ -193,7 +184,7 @@ func (service *PlayerService) selectPrimary(userId int32) {
 	}
 
 	if best != nil {
-		service.primaries[userId] = best.Session()
+		service.primaries[userId] = best
 	}
 }
 
@@ -203,15 +194,9 @@ func (service *PlayerService) updatePrimary(client bancho.Client) bool {
 		return false
 	}
 
-	currentSession, exists := service.primaries[client.Id()]
-	if !exists {
-		service.primaries[client.Id()] = client.Session()
-		return true
-	}
-
-	current, exists := service.sessions.BySession(currentSession)
+	current, exists := service.primaries[client.Id()]
 	if !exists || preferred(client, current) {
-		service.primaries[client.Id()] = client.Session()
+		service.primaries[client.Id()] = client
 		return true
 	}
 	return false
