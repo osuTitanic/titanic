@@ -144,7 +144,6 @@ func (storage *FileStorage) CreateDefaultFolders(ctx context.Context) error {
 	if err := os.MkdirAll(storage.dataPath, 0755); err != nil {
 		return fmt.Errorf("failed to create storage directory %s: %w", storage.dataPath, err)
 	}
-	storage.TakeOwnership(storage.dataPath)
 
 	for _, directory := range RequiredDirectories {
 		if err := ctx.Err(); err != nil {

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net"
 	"strconv"
+	"time"
 
 	"github.com/osuTitanic/titanic/internal/authentication"
 	"github.com/osuTitanic/titanic/internal/bancho"
@@ -119,8 +120,10 @@ func NewState(environmentFiles ...string) (*State, error) {
 		redisPassword = *cfg.RedisPass
 	}
 	redisClient := redis.NewClient(&redis.Options{
-		Addr:     net.JoinHostPort(cfg.RedisHost, strconv.Itoa(cfg.RedisPort)),
-		Password: redisPassword,
+		Addr:        net.JoinHostPort(cfg.RedisHost, strconv.Itoa(cfg.RedisPort)),
+		Password:    redisPassword,
+		PoolSize:    cfg.RedisPoolSize,
+		PoolTimeout: time.Duration(cfg.RedisPoolTimeout) * time.Second,
 	})
 	if err := redisClient.Ping(context.Background()).Err(); err != nil {
 		geolocation.Close()

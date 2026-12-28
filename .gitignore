@@ -1,9 +1,10 @@
 ## Project / IDE
 
-.idea/
-.data/
+.idea
+.data
 .env
 .env*
+loadtest
 
 ## Go
 

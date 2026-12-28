@@ -28,9 +28,11 @@ type Config struct {
 	PostgresPoolTimeout      int    `env:"POSTGRES_POOL_TIMEOUT" envDefault:"15"`
 
 	// Redis configuration
-	RedisHost string  `env:"REDIS_HOST" envDefault:"localhost"`
-	RedisPort int     `env:"REDIS_PORT" envDefault:"6379"`
-	RedisPass *string `env:"REDIS_PASS"`
+	RedisHost        string  `env:"REDIS_HOST" envDefault:"localhost"`
+	RedisPort        int     `env:"REDIS_PORT" envDefault:"6379"`
+	RedisPass        *string `env:"REDIS_PASS"`
+	RedisPoolSize    int     `env:"REDIS_POOL_SIZE" envDefault:"20"`
+	RedisPoolTimeout int     `env:"REDIS_POOL_TIMEOUT" envDefault:"15"`
 
 	// Path to store application data locally
 	DataPath string `env:"DATA_PATH" envDefault:".data"`
@@ -112,7 +114,7 @@ type Config struct {
 	BanchoIp                  string      `env:"PUBLIC_BANCHO_IP"`
 	DisableClientVerification bool        `env:"DISABLE_CLIENT_VERIFICATION" envDefault:"true"`
 	BanchoClientCutoff        int         `env:"BANCHO_CLIENT_CUTOFF"`
-	MultiplayerMaxSlots       int         `env:"MULTIPLAYER_MAX_SLOTS" envDefault:"8"`
+	MultiplayerMaxSlots       int         `env:"MULTIPLAYER_MAX_SLOTS" envDefault:"16"`
 
 	// Website configuration
 	FrontendHost          string      `env:"FRONTEND_HOST" envDefault:"localhost"`

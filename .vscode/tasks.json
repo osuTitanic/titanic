@@ -23,6 +23,8 @@
             "command": "go",
             "args": [
                 "run",
+                "-tags",
+                "debug",
                 "./services/stern/cmd/web/"
             ],
             "options": {
@@ -51,6 +53,8 @@
             "command": "go",
             "args": [
                 "run",
+                "-tags",
+                "debug",
                 "./services/deck/cmd/api/"
             ],
             "options": {
