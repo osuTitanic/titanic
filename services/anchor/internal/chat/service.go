@@ -52,7 +52,6 @@ func (service *ChatService) Setup(app *state.State, banchobot bancho.Client) err
 		}
 		// Channels like #osu & #announce should be automatically joined upon login
 		instance.SetAutojoin(slices.Contains(app.Config.AutojoinChannels, instance.Name()))
-		instance.SetFilter(service.filter)
 	}
 
 	// Let BanchoBot join all channels
@@ -73,6 +72,7 @@ func (service *ChatService) CreateChannel(schema *schemas.Channel, owner models.
 	}
 
 	channel := NewChannel(schema, owner)
+	channel.SetFilter(service.filter)
 	if success := service.registerChannel(channel); !success {
 		return nil, false
 	}
@@ -129,6 +129,7 @@ func (service *ChatService) RemoveChannel(name string) bool {
 
 func (service *ChatService) CreateSpectatorChannel(host SpectatorHost) (*SpectatorChannel, bool) {
 	spec := NewSpectatorChannel(host)
+	spec.SetFilter(service.filter)
 
 	service.mu.Lock()
 	old := service.spectatorChannels[host.Id()]

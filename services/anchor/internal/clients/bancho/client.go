@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	internal "github.com/osuTitanic/titanic/internal/bancho"
 	"github.com/osuTitanic/titanic/internal/constants"
