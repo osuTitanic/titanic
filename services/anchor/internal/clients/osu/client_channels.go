@@ -66,15 +66,18 @@ func (client *OsuClient) resolveChannel(name string, cs *chat.ChatService) mutab
 	if name == "#spectator" {
 		var hostId int32
 
-		if client.Spectating != nil {
+		if spectating := client.Spectating; spectating != nil {
 			// User is spectating someone else
-			hostId = client.Spectating.Id()
+			hostId = spectating.Id()
 		} else {
 			// User is being spectated
 			hostId = client.Id()
 		}
 
-		return cs.GetSpectatorChannel(hostId)
+		if ch := cs.GetSpectatorChannel(hostId); ch != nil {
+			return ch
+		}
+		return nil
 	}
 
 	if name == "#multiplayer" {
@@ -82,7 +85,10 @@ func (client *OsuClient) resolveChannel(name string, cs *chat.ChatService) mutab
 	}
 
 	// Regular channel
-	return cs.GetChannel(name)
+	if ch := cs.GetChannel(name); ch != nil {
+		return ch
+	}
+	return nil
 }
 
 func (client *OsuClient) resolveChannelName(name string) string {
