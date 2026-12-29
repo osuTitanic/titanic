@@ -92,7 +92,7 @@ func (adapter *StreamingAdapter) worker() {
 
 	for adapter.queue.Wait() {
 		for {
-			n, ok := adapter.queue.RemoveManyIntoShrink(buffers, -1)
+			n, ok := adapter.queue.RemoveManyInto(buffers, -1)
 			if !ok {
 				break
 			}
@@ -107,6 +107,7 @@ func (adapter *StreamingAdapter) worker() {
 				return
 			}
 		}
+		adapter.queue.FinishCollect(queueShrinkDelay)
 	}
 }
 

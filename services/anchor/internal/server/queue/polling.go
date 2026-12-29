@@ -47,7 +47,7 @@ func (adapter *PollingAdapter) Flush() error {
 
 	if adapter.writer != nil {
 		for {
-			n, ok := adapter.queue.RemoveManyIntoShrink(batch[:], -1)
+			n, ok := adapter.queue.RemoveManyInto(batch[:], -1)
 			if !ok {
 				break
 			}
@@ -63,6 +63,7 @@ func (adapter *PollingAdapter) Flush() error {
 				break
 			}
 		}
+		adapter.queue.FinishCollect(queueShrinkDelay)
 	}
 
 	// Close the request body & prepare for our next request

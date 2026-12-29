@@ -17,4 +17,7 @@ const (
 
 	// How long we wait to send leftover packets after `Close` is called
 	closeFlushTimeout = 2 * time.Second
+
+	// How long to wait before shrinking an idle queue's buffer back down
+	queueShrinkDelay = 30 * time.Second
 )
