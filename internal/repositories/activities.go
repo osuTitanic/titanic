@@ -19,6 +19,13 @@ func (r *ActivityRepository) Create(activity *schemas.Activity) error {
 	return r.db.Create(activity).Error
 }
 
+func (r *ActivityRepository) CreateMany(activities []*schemas.Activity) error {
+	if len(activities) == 0 {
+		return nil
+	}
+	return r.db.Create(activities).Error
+}
+
 func (r *ActivityRepository) Delete(activity *schemas.Activity) error {
 	return r.db.Delete(activity).Error
 }

@@ -19,8 +19,22 @@ func (r *MessageRepository) Create(message *schemas.Message) error {
 	return r.db.Create(message).Error
 }
 
+func (r *MessageRepository) CreateMany(messages []*schemas.Message) error {
+	if len(messages) == 0 {
+		return nil
+	}
+	return r.db.Create(messages).Error
+}
+
 func (r *MessageRepository) CreatePrivate(message *schemas.DirectMessage) error {
 	return r.db.Create(message).Error
+}
+
+func (r *MessageRepository) CreateManyPrivate(messages []*schemas.DirectMessage) error {
+	if len(messages) == 0 {
+		return nil
+	}
+	return r.db.Create(messages).Error
 }
 
 func (r *MessageRepository) Delete(message *schemas.Message) error {

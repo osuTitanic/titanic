@@ -19,6 +19,13 @@ func (r *LoginRepository) Create(login *schemas.Login) error {
 	return r.db.Create(login).Error
 }
 
+func (r *LoginRepository) CreateMany(logins []*schemas.Login) error {
+	if len(logins) == 0 {
+		return nil
+	}
+	return r.db.Create(logins).Error
+}
+
 func (r *LoginRepository) Delete(login *schemas.Login) error {
 	return r.db.Delete(login).Error
 }
