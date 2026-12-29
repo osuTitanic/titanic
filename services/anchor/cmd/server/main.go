@@ -34,40 +34,18 @@ func main() {
 	slog.Info("Running anchor!", "domain", app.Config.DomainName)
 	// TODO: Display more runtime info in startup log
 
-	bot, err := initializeBanchoBot(app)
-	if err != nil {
-		// BanchoBot is an essential part of the bancho server and
-		// will be used throughout it a lot. We don't want it to be missing.
-		slog.Error("Failed to initialize banchobot", "error", err)
+	appContext := initializeComponents(app)
+	if appContext == nil {
 		os.Exit(1)
 	}
-
-	chat, err := initializeChatService(app, bot)
-	if err != nil {
-		slog.Warn("Failed to initialize channels", "error", err)
-	}
-	defer chat.Close()
-
-	logins := initializeLoginBatcher(app)
-	defer logins.Close()
-
-	players := initializePlayerService()
-	players.Add(bot)
-
-	appContext := &server.AppContext{
-		State:   app,
-		Bot:     bot,
-		Chat:    chat,
-		Players: players,
-		Logins:  logins,
-	}
-	contextFactory := func() *server.Context {
-		return &server.Context{AppContext: appContext}
-	}
+	defer appContext.Close()
 
 	taskScheduler := tasks.Dispatch(appContext)
 	defer taskScheduler.Stop()
 
+	contextFactory := func() *server.Context {
+		return &server.Context{AppContext: appContext}
+	}
 	osuTcp := server.NewTcpServer(
 		"OsuTcpServer",
 		osu.HandleStreamingConnection,

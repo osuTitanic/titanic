@@ -17,7 +17,13 @@ import (
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/capabilities"
 	"github.com/osuTitanic/titanic/services/anchor/internal/models"
+	"github.com/osuTitanic/titanic/services/anchor/internal/players"
 )
+
+type BanchoBot interface {
+	bancho.Client
+	capabilities.Bot
+}
 
 type ChatService struct {
 	mu sync.RWMutex
@@ -25,6 +31,10 @@ type ChatService struct {
 	channels          map[string]*Channel
 	spectatorChannels map[int32]*SpectatorChannel
 	// multiplayerChannels map[int32]*MultiplayerChannel
+
+	app       *state.State
+	players   *players.PlayerService
+	banchobot BanchoBot
 
 	filter *ChatFilter
 	logger *slog.Logger
@@ -42,10 +52,15 @@ func NewChatService() *ChatService {
 	}
 }
 
-func (service *ChatService) Setup(app *state.State, banchobot bancho.Client) error {
+func (service *ChatService) Setup(app *state.State, banchobot BanchoBot, ps *players.PlayerService) error {
 	if banchobot == nil {
 		return errors.New("banchobot is not initialized")
 	}
+	if ps == nil {
+		return errors.New("player service is not initialized")
+	}
+	service.banchobot = banchobot
+	service.players = ps
 
 	if err := service.filter.Populate(app.Filters); err != nil {
 		return err
@@ -112,6 +127,7 @@ func (service *ChatService) CreateChannel(schema *schemas.Channel, owner models.
 	channel := NewChannel(schema, owner)
 	channel.SetFilter(service.filter)
 	channel.SetMessageWriter(service.messages)
+	channel.SetBanchoBot(service.banchobot)
 	if success := service.registerChannel(channel); !success {
 		return nil, false
 	}
@@ -170,6 +186,7 @@ func (service *ChatService) CreateSpectatorChannel(host SpectatorHost) (*Spectat
 	spec := NewSpectatorChannel(host)
 	spec.SetFilter(service.filter)
 	spec.SetMessageWriter(service.messages)
+	spec.SetBanchoBot(service.banchobot)
 
 	service.mu.Lock()
 	old := service.spectatorChannels[host.Id()]
@@ -255,28 +272,32 @@ func (service *ChatService) RemoveClient(client bancho.Client) {
 	}
 }
 
-func (service *ChatService) HandlePrivateMessage(sender bancho.Client, app *state.State, content string, targets ...bancho.Client) {
-	if len(targets) == 0 {
-		// TODO: Check if we can channel revoke here
-		return
-	}
-	target := targets[0]
-	targetName := target.Name()
-
-	if target.Id() == sender.Id() {
+func (service *ChatService) HandlePrivateMessage(sender bancho.Client, content string, targetName string) {
+	if targetName == sender.Name() {
 		// can't message yourself dumbass
 		return
 	}
+
+	targets := slices.Collect(service.players.ByName(targetName))
+	if len(targets) == 0 {
+		return
+	}
+
+	// select any of the targets to perform checks
+	target := targets[0]
+
+	// special treatment for banchobot
+	isBanchoBot := target.Id() == service.banchobot.Id()
 
 	// TODO: Check if target has blocked sender and vice versa
 	// TODO: Check friend-only DMs
 
 	// Check silence status
-	if sender.Silenced(app) {
+	if sender.Silenced(service.app) {
 		service.logger.Info("Failed to deliver private message", "from", sender.Name(), "to", targetName, "reason", "Sender was silenced")
 		return
 	}
-	if target.Silenced(app) {
+	if target.Silenced(service.app) {
 		if cap, ok := bancho.ClientWith[capabilities.Chat](sender); ok {
 			// tell the client that the user they're trying to message is silenced
 			cap.DeliverTargetSilenced(targetName)
@@ -296,8 +317,8 @@ func (service *ChatService) HandlePrivateMessage(sender bancho.Client, app *stat
 		return
 	}
 
-	if strings.HasPrefix(strings.TrimSpace(content), "!") || target.Id() == 1 {
-		// TODO: Redirect to BanchoBot
+	if strings.HasPrefix(content, "!") && !isBanchoBot {
+		service.banchobot.HandleCommand(sender, content)
 		return
 	}
 
@@ -314,14 +335,14 @@ func (service *ChatService) HandlePrivateMessage(sender bancho.Client, app *stat
 		if blocked {
 			reason := "Inappropriate discussion in private messages"
 
-			if _, err := sender.Silence(app, reason, timeout); err != nil {
+			if _, err := sender.Silence(service.app, reason, timeout); err != nil {
 				service.logger.Warn("Failed to silence sender", "sender", sender.Name(), "error", err)
 			}
 			if cap, ok := bancho.ClientWith[capabilities.Notifications](sender); ok {
 				cap.DeliverInfringementDuration(sender.SilenceRemaining())
 			}
 
-			if err := app.Officer.Call(discord.OfficerTagModeration, fmt.Sprintf("Message: %s", content)); err != nil {
+			if err := service.app.Officer.Call(discord.OfficerTagModeration, fmt.Sprintf("Message: %s", content)); err != nil {
 				service.logger.Warn("Failed to notify officer", "error", err)
 			}
 			return

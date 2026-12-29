@@ -71,14 +71,10 @@ func handleSendMessagePrivate(client *OsuClient, message chio.Message) error {
 		return nil
 	}
 
-	// Target user may have multiple clients that we need to send the message to
-	targets := client.app.Players.ByName(message.Target())
-
 	client.app.Chat.HandlePrivateMessage(
 		client,
-		client.app.State,
 		message.Content(),
-		slices.Collect(targets)...,
+		message.Target(),
 	)
 	return nil
 }

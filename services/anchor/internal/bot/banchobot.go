@@ -4,14 +4,22 @@ import (
 	"log/slog"
 
 	"github.com/osuTitanic/titanic/internal/state"
+	"github.com/osuTitanic/titanic/services/anchor/internal/chat"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
+	"github.com/osuTitanic/titanic/services/anchor/internal/models"
+	"github.com/osuTitanic/titanic/services/anchor/internal/players"
 )
 
 type BanchoBot struct {
 	bancho.ClientBase
+
+	// Application context
+	app     *state.State
+	chat    *chat.ChatService
+	players *players.PlayerService
 }
 
-func NewBanchoBot(userId int, app *state.State) (*BanchoBot, error) {
+func NewBanchoBot(userId int, app *state.State, chat *chat.ChatService, players *players.PlayerService) (*BanchoBot, error) {
 	botUser, err := app.Users.ById(
 		1,
 		"Stats",
@@ -27,6 +35,9 @@ func NewBanchoBot(userId int, app *state.State) (*BanchoBot, error) {
 	bot := &BanchoBot{
 		Identifier: "127.0.0.1",
 		Logger:     slog.Default().With("component", "BanchoBot"),
+		app:        app,
+		chat:       chat,
+		players:    players,
 	}
 	bot.SetUser(
 		botUser,
@@ -44,4 +55,20 @@ func NewBanchoBot(userId int, app *state.State) (*BanchoBot, error) {
 
 func (bot *BanchoBot) IsIrc() bool {
 	return true
+}
+
+func (bot *BanchoBot) ToChannel(message string, target string) {
+	channel := bot.chat.GetChannel(target)
+	if channel == nil {
+		return
+	}
+	channel.SendMessage(bot, message, bot.app)
+}
+
+func (bot *BanchoBot) ToUser(message string, target string) {
+	bot.chat.HandlePrivateMessage(bot, message, target)
+}
+
+func (bot *BanchoBot) HandleCommand(sender models.UserInfo, message string) {
+	// ...
 }

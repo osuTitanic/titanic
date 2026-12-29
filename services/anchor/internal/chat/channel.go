@@ -30,9 +30,11 @@ type Channel struct {
 	permissionsWrite uint8
 
 	sessions *bancho.SessionCollection[bancho.Client]
-	logger   *slog.Logger
-	filter   *ChatFilter
 	messages *batcher.Batcher[*schemas.Message]
+
+	logger    *slog.Logger
+	filter    *ChatFilter
+	banchobot BanchoBot
 
 	needsUpdate atomic.Bool
 }
@@ -86,6 +88,10 @@ func (channel *Channel) SetModerated(moderated bool) {
 
 func (channel *Channel) SetFilter(filter *ChatFilter) {
 	channel.filter = filter
+}
+
+func (channel *Channel) SetBanchoBot(bot BanchoBot) {
+	channel.banchobot = bot
 }
 
 func (channel *Channel) SetMessageWriter(writer *batcher.Batcher[*schemas.Message]) {
@@ -203,9 +209,8 @@ func (channel *Channel) SendMessage(sender bancho.Client, content string, app *s
 		return
 	}
 
-	if strings.HasPrefix(content, "!") {
-		// TODO: Ignore if banchobot sent this
-		// TODO: Redirect to BanchoBot
+	if strings.HasPrefix(content, "!") && sender.Id() != channel.banchobot.Id() {
+		channel.banchobot.HandleCommand(sender, content)
 		return
 	}
 
