@@ -29,7 +29,6 @@ func main() {
 		slog.Error("Failed to initialize application", "error", err)
 		os.Exit(1)
 	}
-	defer app.Close()
 
 	slog.Info("Running anchor!", "domain", app.Config.DomainName)
 	// TODO: Display more runtime info in startup log
