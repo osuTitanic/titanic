@@ -53,6 +53,8 @@ func (service *ChatService) Setup(app *state.State, banchobot bancho.Client) err
 
 	channels, err := app.Channels.All()
 	if err != nil {
+		// TODO: Add a set of default channels to use as fallback
+		// 		 in case the database has nuked itself
 		return err
 	}
 
