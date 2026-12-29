@@ -84,9 +84,10 @@ func (service *ChatService) Setup(app *state.State, banchobot BanchoBot, ps *pla
 
 	channels, err := app.Channels.All()
 	if err != nil {
-		// TODO: Add a set of default channels to use as fallback
-		// 		 in case the database has nuked itself
-		return err
+		// Use a set of default channels to use as fallback
+		// in case the database has nuked itself
+		service.logger.Warn("Failed to fetch channels from database, falling back to defaults", "error", err)
+		channels = defaultChannels
 	}
 
 	for _, channel := range channels {
