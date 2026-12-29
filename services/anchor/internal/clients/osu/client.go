@@ -268,8 +268,10 @@ func (client *OsuClient) OnLoginReceived(
 	 * Login succeeded!
 	 */
 
-	// If we have another primary session online, we want to kick it out
-	if other, exists := client.app.Players.ByIdPrimary(client.Id()); exists && !tourney {
+	// If we have another primary session online, we want to kick it out.
+	// However, we want to let IRC & osu! sessions co-exist, as well as
+	// tournament client sessions, which are individual osu! clients.
+	if other, exists := client.app.Players.ByIdPrimary(client.Id()); exists && !other.IsIrc() && !tourney {
 		const otherLoginWarning = "Another player has logged in to your account, from another location." +
 			"Please change your password immediately, if this login was not authorized by you!"
 

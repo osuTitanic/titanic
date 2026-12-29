@@ -35,11 +35,14 @@ func (service *PlayerService) Add(client bancho.Client) bool {
 	}
 
 	// Update the primary session of the user
-	service.updatePrimary(client)
+	isPrimary := service.updatePrimary(client)
 	service.mu.Unlock()
 
-	// Let all users know that a client has joined
-	service.broadcastPresence(client)
+	// Check if we found a new primary session
+	if isPrimary {
+		// If yes, let all users know that a client has joined
+		service.broadcastPresence(client)
+	}
 
 	return true
 }
@@ -170,15 +173,17 @@ func (service *PlayerService) broadcastPresence(target models.UserInfo) {
 }
 
 func (service *PlayerService) broadcastQuit(target models.UserInfo) {
-	_, primaryExists := service.ByIdPrimary(target.Id())
-	secondaryExists := service.ByIdExists(target.Id())
-
+	existing, exists := service.ByIdPrimary(target.Id())
 	state := capabilities.QuitStateGone
 
-	if primaryExists {
-		state = capabilities.QuitStatePrimaryRemaining
-	} else if secondaryExists {
-		state = capabilities.QuitStateSecondaryRemaining
+	if exists {
+		// We call IRC clients "secondary" here, which is not really
+		// true since they can also be a primary session but you get the idea
+		if existing.IsIrc() {
+			state = capabilities.QuitStateSecondaryRemaining
+		} else {
+			state = capabilities.QuitStatePrimaryRemaining
+		}
 	}
 
 	for user := range service.With[capabilities.Presence]() {
@@ -206,11 +211,6 @@ func (service *PlayerService) selectPrimary(userId int32) {
 }
 
 func (service *PlayerService) updatePrimary(client bancho.Client) bool {
-	if client.IsIrc() {
-		// IRC clients should not be "primary".. i think..?
-		return false
-	}
-
 	current, exists := service.primaries[client.Id()]
 	if !exists || preferred(client, current) {
 		service.primaries[client.Id()] = client
