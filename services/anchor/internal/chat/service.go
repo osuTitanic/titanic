@@ -287,9 +287,6 @@ func (service *ChatService) HandlePrivateMessage(sender bancho.Client, content s
 	// select any of the targets to perform checks
 	target := targets[0]
 
-	// special treatment for banchobot
-	isBanchoBot := target.Id() == service.banchobot.Id()
-
 	// TODO: Check if target has blocked sender and vice versa
 	// TODO: Check friend-only DMs
 
@@ -315,7 +312,7 @@ func (service *ChatService) HandlePrivateMessage(sender bancho.Client, content s
 		return
 	}
 
-	if strings.HasPrefix(content, "!") && !isBanchoBot {
+	if strings.HasPrefix(content, "!") && sender.Id() != service.banchobot.Id() {
 		service.banchobot.HandleCommand(sender, content)
 		return
 	}
