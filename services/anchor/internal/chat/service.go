@@ -1,6 +1,7 @@
 package chat
 
 import (
+	"errors"
 	"fmt"
 	"iter"
 	"log/slog"
@@ -42,6 +43,10 @@ func NewChatService() *ChatService {
 }
 
 func (service *ChatService) Setup(app *state.State, banchobot bancho.Client) error {
+	if banchobot == nil {
+		return errors.New("banchobot is not initialized")
+	}
+
 	if err := service.filter.Populate(app.Filters); err != nil {
 		return err
 	}

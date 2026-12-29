@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"time"
 
 	"github.com/osuTitanic/titanic/internal/batcher"
@@ -33,10 +32,6 @@ func initializeBanchoBot(app *state.State) (bancho.Client, error) {
 }
 
 func initializeChatService(app *state.State, bot bancho.Client) (*chat.ChatService, error) {
-	if bot == nil {
-		return nil, errors.New("banchobot is not initialized")
-	}
-
 	chat := chat.NewChatService()
 	err := chat.Setup(app, bot)
 	return chat, err
