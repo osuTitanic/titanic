@@ -196,3 +196,7 @@ func (client *ClientBase) UpdateStats() bool {
 func (client *ClientBase) AwayMessage() string {
 	return client.statusAwayMessage
 }
+
+func (client *ClientBase) SetAwayMessage(msg string) {
+	client.statusAwayMessage = msg
+}

@@ -37,6 +37,11 @@ type Client interface {
 	// WithRanking returns the given user with the preferred ranking type of the user
 	WithRanking(models.UserInfo) models.UserInfo
 
+	FriendIds() []int32
+	BlockedIds() []int32
+	IsFriend(int32) bool
+	IsBlocked(int32) bool
+
 	Silenced(app *state.State) bool
 	Silence(app *state.State, reason string, duration time.Duration) (time.Time, error)
 	Unsilence(app *state.State, expired bool) error
@@ -199,10 +204,6 @@ func (client *ClientBase) SetStatus(status models.UserStatus, app *state.State) 
 	})
 }
 
-func (client *ClientBase) SetAwayMessage(msg string) {
-	client.statusAwayMessage = msg
-}
-
 func (client *ClientBase) ClearStatus(app *state.State) error {
 	client.statusAction = uint8(constants.ClientStatusUnknown)
 	client.statusText = ""
@@ -230,4 +231,51 @@ func (client *ClientBase) FriendIds() []int32 {
 		result = append(result, int32(entry.TargetId))
 	}
 	return result
+}
+
+func (client *ClientBase) BlockedIds() []int32 {
+	if client.user == nil {
+		return []int32{}
+	}
+
+	result := make([]int32, 0, len(client.user.Relationships))
+	for _, entry := range client.user.Relationships {
+		if entry.Status != constants.RelationshipStatusFoe {
+			continue
+		}
+		result = append(result, int32(entry.TargetId))
+	}
+	return result
+}
+
+func (client *ClientBase) IsFriend(targetId int32) bool {
+	if client.user == nil {
+		return false
+	}
+
+	for _, entry := range client.user.Relationships {
+		if entry.Status != constants.RelationshipStatusFriend {
+			continue
+		}
+		if targetId == int32(entry.TargetId) {
+			return true
+		}
+	}
+	return false
+}
+
+func (client *ClientBase) IsBlocked(targetId int32) bool {
+	if client.user == nil {
+		return false
+	}
+
+	for _, entry := range client.user.Relationships {
+		if entry.Status != constants.RelationshipStatusFoe {
+			continue
+		}
+		if targetId == int32(entry.TargetId) {
+			return true
+		}
+	}
+	return false
 }
