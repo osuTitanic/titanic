@@ -33,9 +33,10 @@ func initializeChatService(app *state.State, bot bancho.Client) (*chat.ChatServi
 	if bot == nil {
 		return nil, errors.New("banchobot is not initialized")
 	}
+
 	chat := chat.NewChatService()
-	chat.Setup(app, bot)
-	return chat, nil
+	err := chat.Setup(app, bot)
+	return chat, err
 }
 
 func initializePlayerService() *players.PlayerService {
