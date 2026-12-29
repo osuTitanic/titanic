@@ -156,8 +156,11 @@ func (client *ClientBase) SetUser(user *schemas.User, mode constants.Mode) {
 	}
 	client.user = user
 	client.statusMode = mode
-	client.permissions = nil // <- will reload on next Permissions() call
 	client.Logger = slog.Default().With("component", user.Name)
+
+	// Recompute permissions
+	client.permissions = nil
+	client.Permissions()
 
 	if len(user.Stats) != constants.ModeCount {
 		return
