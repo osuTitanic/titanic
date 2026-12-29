@@ -22,6 +22,13 @@ func (client *ClientBase) Silence(app *state.State, reason string, duration time
 	}
 	client.Reload(app)
 
+	// TODO: Deliver signal to all clients that this user was silenced
+	// 		 However, this should probably be done through the command handler
+	// 		 instead as Silence(...) calls can also occur through message spamming
+	// 		 which should not directly nuke all messages of the user I think.
+	//
+	// https://github.com/Lekuruu/bancho-documentation/wiki/94-UserSilenced
+
 	if client.user.SilenceEnd == nil {
 		return until, nil
 	}
