@@ -107,8 +107,12 @@ func (client *OsuClient) close() {
 		session := client.Session()
 		client.app.Players.Remove(session)
 		client.app.Chat.RemoveClient(client)
-		client.ClearStatus(client.app.State)
 		client.loggedIn = false
+
+		// If no other client is online, we can nuke the status cache from redis
+		if otherExists := client.app.Players.ByIdExists(client.Id()); !otherExists {
+			client.ClearStatus(client.app.State)
+		}
 	})
 }
 
