@@ -44,8 +44,6 @@ func main() {
 
 	chat, err := initializeChatService(app, bot)
 	if err != nil {
-		// TODO: Not sure if we'd want to continue here, but the
-		// 		 service would (technically) work without channels.
 		slog.Warn("Failed to initialize channels", "error", err)
 	}
 	defer chat.Close()

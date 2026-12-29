@@ -39,13 +39,16 @@ func (client *ClientBase) IsIrc() bool {
 }
 
 func (client *ClientBase) Permissions() (permissions uint8) {
+	if client.permissions != nil {
+		return *client.permissions
+	}
 	for _, group := range client.user.Groups {
 		if group.Group.BanchoPermissions == nil {
 			continue
 		}
 		permissions |= uint8(*group.Group.BanchoPermissions)
 	}
-	// TODO: Cache the result of this
+	client.permissions = &permissions
 	return permissions
 }
 

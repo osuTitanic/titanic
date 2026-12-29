@@ -68,6 +68,8 @@ type ClientBase struct {
 	user  *schemas.User
 	stats [constants.ModeCount]*schemas.Stats
 
+	permissions *uint8
+
 	ranking  constants.RankingType
 	rankings atomic.Pointer[map[constants.RankingType]int]
 
@@ -153,6 +155,7 @@ func (client *ClientBase) SetUser(user *schemas.User, mode constants.Mode) {
 	}
 	client.user = user
 	client.statusMode = mode
+	client.permissions = nil // <- will reload on next Permissions() call
 	client.Logger = slog.Default().With("component", user.Name)
 
 	if len(user.Stats) != constants.ModeCount {
