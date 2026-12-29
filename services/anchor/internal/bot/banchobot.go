@@ -62,7 +62,7 @@ func (bot *BanchoBot) ToChannel(message string, target string) {
 	if channel == nil {
 		return
 	}
-	channel.SendMessage(bot, message, bot.app)
+	channel.SendMessage(bot, message)
 }
 
 func (bot *BanchoBot) ToUser(message string, target string) {

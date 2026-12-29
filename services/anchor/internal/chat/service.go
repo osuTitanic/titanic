@@ -126,9 +126,11 @@ func (service *ChatService) CreateChannel(schema *schemas.Channel, owner models.
 	}
 
 	channel := NewChannel(schema, owner)
-	channel.SetFilter(service.filter)
 	channel.SetMessageWriter(service.messages)
-	channel.SetBanchoBot(service.banchobot)
+	channel.SetFilter(service.filter)
+	channel.banchobot = service.banchobot
+	channel.app = service.app
+
 	if success := service.registerChannel(channel); !success {
 		return nil, false
 	}
@@ -187,7 +189,8 @@ func (service *ChatService) CreateSpectatorChannel(host SpectatorHost) (*Spectat
 	spec := NewSpectatorChannel(host)
 	spec.SetFilter(service.filter)
 	spec.SetMessageWriter(service.messages)
-	spec.SetBanchoBot(service.banchobot)
+	spec.banchobot = service.banchobot
+	spec.app = service.app
 
 	service.mu.Lock()
 	old := service.spectatorChannels[host.Id()]
@@ -307,12 +310,13 @@ func (service *ChatService) HandlePrivateMessage(sender bancho.Client, content s
 	// Check for ratelimits
 	if cap, ok := bancho.ClientWith[capabilities.Chat](sender); ok && !cap.AllowMessage() {
 		service.logger.Info("Failed to deliver private message", "from", sender.Name(), "to", targetName, "reason", "Ratelimited")
-		service.banchobot.ToUser("You are sending messages too fast. Slow down!", sender.Name())
 		sender.Silence(service.app, "Chat spamming", time.Minute)
 		return
 	}
 
-	redirectToBanchoBot := strings.HasPrefix(content, "!") && sender.Id() != service.banchobot.Id()
+	isBanchoBot := sender.Id() == service.banchobot.Id()
+
+	redirectToBanchoBot := strings.HasPrefix(content, "!") && !isBanchoBot
 	redirectToBanchoBot = redirectToBanchoBot || target.Id() == service.banchobot.Id()
 
 	if redirectToBanchoBot {
@@ -324,9 +328,7 @@ func (service *ChatService) HandlePrivateMessage(sender bancho.Client, content s
 		content = content[:497] + "... (truncated)"
 	}
 
-	// TODO: Ignore chat filters for banchobot
-
-	if service.filter != nil {
+	if service.filter != nil && !isBanchoBot {
 		filtered, timeout, blocked := service.filter.Apply(content)
 		content = filtered
 

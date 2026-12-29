@@ -54,7 +54,7 @@ func handleSendMessage(client *OsuClient, message chio.Message) error {
 		content = fmt.Sprintf("\x01ACTION%s\x01", content)
 	}
 
-	channel.SendMessage(client, content, client.app.State)
+	channel.SendMessage(client, content)
 	return nil
 }
 

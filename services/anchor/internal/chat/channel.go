@@ -33,9 +33,11 @@ type Channel struct {
 	sessions *bancho.SessionCollection[bancho.Client]
 	messages *batcher.Batcher[*schemas.Message]
 
-	logger    *slog.Logger
-	filter    *ChatFilter
+	logger *slog.Logger
+	filter *ChatFilter
+
 	banchobot BanchoBot
+	app       *state.State
 
 	needsUpdate atomic.Bool
 }
@@ -89,10 +91,6 @@ func (channel *Channel) SetModerated(moderated bool) {
 
 func (channel *Channel) SetFilter(filter *ChatFilter) {
 	channel.filter = filter
-}
-
-func (channel *Channel) SetBanchoBot(bot BanchoBot) {
-	channel.banchobot = bot
 }
 
 func (channel *Channel) SetMessageWriter(writer *batcher.Batcher[*schemas.Message]) {
@@ -179,7 +177,7 @@ func (channel *Channel) ConsumeUpdate() bool {
 	return channel.needsUpdate.Swap(false)
 }
 
-func (channel *Channel) SendMessage(sender bancho.Client, content string, app *state.State) {
+func (channel *Channel) SendMessage(sender bancho.Client, content string) {
 	_, inChannel := channel.sessions.BySession(sender.Session())
 	if !inChannel {
 		if cap, ok := bancho.ClientWith[capabilities.Channels](sender); ok {
@@ -194,7 +192,7 @@ func (channel *Channel) SendMessage(sender bancho.Client, content string, app *s
 		channel.logger.Info("Failed to deliver message", "from", sender.Name(), "reason", "Missing write permissions")
 		return
 	}
-	if sender.Silenced(app) {
+	if sender.Silenced(channel.app) {
 		channel.logger.Info("Failed to deliver message", "from", sender.Name(), "reason", "Sender was silenced")
 		return
 	}
@@ -202,30 +200,33 @@ func (channel *Channel) SendMessage(sender bancho.Client, content string, app *s
 	// Check for ratelimits
 	if cap, ok := bancho.ClientWith[capabilities.Chat](sender); ok && !cap.AllowMessage() {
 		channel.logger.Info("Failed to deliver message", "from", sender.Name(), "reason", "Ratelimited")
-		channel.banchobot.ToUser("You are sending messages too fast. Slow down!", sender.Name())
-		sender.Silence(app, "Chat spamming", time.Minute)
+		sender.Silence(channel.app, "Chat spamming", time.Minute)
 		return
 	}
 
-	if strings.HasPrefix(content, "!") && sender.Id() != channel.banchobot.Id() {
-		channel.banchobot.HandleCommand(sender, content)
-		return
+	isBanchoBot := false
+
+	if channel.banchobot != nil {
+		isBanchoBot = sender.Id() == channel.banchobot.Id()
+
+		if strings.HasPrefix(content, "!") && !isBanchoBot {
+			channel.banchobot.HandleCommand(sender, content)
+			return
+		}
 	}
 
 	if len(content) > 512 {
 		content = content[:497] + "... (truncated)"
 	}
 
-	// TODO: Ignore chat filters for banchobot
-
-	if channel.filter != nil {
+	if channel.filter != nil && !isBanchoBot {
 		filtered, timeout, blocked := channel.filter.Apply(content)
 		content = filtered
 
 		if blocked {
 			reason := fmt.Sprintf("Inappropriate discussion in %s", channel.Name())
 
-			_, err := sender.Silence(app, reason, timeout)
+			_, err := sender.Silence(channel.app, reason, timeout)
 			if err != nil {
 				channel.logger.Warn("Failed to silence sender", "sender", sender.Name(), "error", err)
 			}
@@ -233,7 +234,10 @@ func (channel *Channel) SendMessage(sender bancho.Client, content string, app *s
 				cap.DeliverInfringementDuration(sender.SilenceRemaining())
 			}
 
-			if err := app.Officer.Call(discord.OfficerTagModeration, fmt.Sprintf("Message: %s", content)); err != nil {
+			if channel.app == nil {
+				return
+			}
+			if err := channel.app.Officer.Call(discord.OfficerTagModeration, fmt.Sprintf("Message: %s", content)); err != nil {
 				channel.logger.Warn("Failed to notify officer", "error", err)
 			}
 			return
@@ -252,7 +256,7 @@ func (channel *Channel) SendMessage(sender bancho.Client, content string, app *s
 	)
 	channel.broadcastMessage(msg, sender.Session())
 
-	if err := channel.publishMessage(msg, app); err != nil {
+	if err := channel.publishMessage(msg); err != nil {
 		channel.logger.Warn("Failed to publish message", "error", err)
 	}
 }
@@ -281,7 +285,7 @@ func (channel *Channel) broadcastMessage(msg *Message, ignore ...bancho.SessionI
 	}
 }
 
-func (channel *Channel) publishMessage(msg *Message, app *state.State) error {
+func (channel *Channel) publishMessage(msg *Message) error {
 	/* Publish to database */
 
 	record := &schemas.Message{
@@ -289,15 +293,20 @@ func (channel *Channel) publishMessage(msg *Message, app *state.State) error {
 		Target:   msg.Target(),
 		Message:  msg.Content(),
 	}
-	channel.messages.Push(record)
+	if channel.messages != nil {
+		channel.messages.Push(record)
+	}
 
 	/* Publish to webhook */
 
-	if app.Config.ChatWebhookUrl == "" {
+	if channel.app == nil {
+		return nil
+	}
+	if channel.app.Config.ChatWebhookUrl == "" {
 		// disabled
 		return nil
 	}
-	if !slices.Contains(app.Config.ChatWebhookChannels, channel.Name()) {
+	if !slices.Contains(channel.app.Config.ChatWebhookChannels, channel.Name()) {
 		// channel not mirrored
 		return nil
 	}
@@ -311,11 +320,11 @@ func (channel *Channel) publishMessage(msg *Message, app *state.State) error {
 
 	avatarUrl := fmt.Sprintf(
 		"%s/a/%d",
-		app.Config.OsuBaseUrl(),
+		channel.app.Config.OsuBaseUrl(),
 		msg.SenderId(),
 	)
 	webhook := discord.Webhook{
-		URL:       app.Config.ChatWebhookUrl,
+		URL:       channel.app.Config.ChatWebhookUrl,
 		Content:   new(messageContent),
 		Username:  new(msg.Sender()),
 		AvatarURL: new(avatarUrl),

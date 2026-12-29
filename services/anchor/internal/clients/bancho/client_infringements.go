@@ -1,6 +1,7 @@
 package bancho
 
 import (
+	"errors"
 	"time"
 
 	"github.com/osuTitanic/titanic/internal/constants"
@@ -10,6 +11,10 @@ import (
 )
 
 func (client *ClientBase) Silence(app *state.State, reason string, duration time.Duration) (until time.Time, err error) {
+	if app == nil {
+		return time.Time{}, errors.New("app is nil")
+	}
+
 	client.infringementMu.Lock()
 	defer client.infringementMu.Unlock()
 
@@ -29,6 +34,10 @@ func (client *ClientBase) Silence(app *state.State, reason string, duration time
 }
 
 func (client *ClientBase) Unsilence(app *state.State, expired bool) error {
+	if app == nil {
+		return errors.New("app is nil")
+	}
+
 	client.infringementMu.Lock()
 	defer client.infringementMu.Unlock()
 
@@ -44,6 +53,9 @@ func (client *ClientBase) Unsilence(app *state.State, expired bool) error {
 }
 
 func (client *ClientBase) Silenced(app *state.State) bool {
+	if app == nil {
+		return false
+	}
 	if client.user == nil {
 		return false
 	}
@@ -81,6 +93,10 @@ func (client *ClientBase) SilenceRemaining() time.Duration {
 }
 
 func (client *ClientBase) Restrict(app *state.State, reason string, duration *time.Duration, autoban bool) error {
+	if app == nil {
+		return errors.New("app is nil")
+	}
+
 	client.infringementMu.Lock()
 	defer client.infringementMu.Unlock()
 
@@ -101,6 +117,10 @@ func (client *ClientBase) Restrict(app *state.State, reason string, duration *ti
 }
 
 func (client *ClientBase) Unrestrict(app *state.State, restoreScores bool) error {
+	if app == nil {
+		return errors.New("app is nil")
+	}
+
 	client.infringementMu.Lock()
 	defer client.infringementMu.Unlock()
 
@@ -116,6 +136,9 @@ func (client *ClientBase) Unrestrict(app *state.State, restoreScores bool) error
 }
 
 func (client *ClientBase) Restricted(app *state.State) bool {
+	if app == nil {
+		return false
+	}
 	if client.user == nil {
 		return false
 	}
