@@ -309,7 +309,16 @@ func (service *ChatService) HandlePrivateMessage(sender bancho.Client, content s
 	// select any of the targets to perform checks
 	target := targets[0]
 
-	// TODO: Check if target has blocked sender and vice versa
+	if target.IsBlocked(sender.Id()) {
+		service.logger.Info("Failed to deliver private message", "from", sender.Name(), "to", targetName, "reason", "Target blocked sender")
+		// TODO: Add capability `DeliverTargetBlocked` to notify clients
+		return
+	}
+	if sender.IsBlocked(target.Id()) {
+		service.logger.Info("Failed to deliver private message", "from", sender.Name(), "to", targetName, "reason", "Sender blocked target")
+		return
+	}
+
 	// TODO: Check friend-only DMs
 
 	// Check silence status
