@@ -39,13 +39,13 @@ type AppContext struct {
 }
 
 func (ctx *AppContext) Close() {
-	if ctx.State != nil {
-		ctx.State.Close()
-	}
 	if ctx.Chat != nil {
 		ctx.Chat.Close()
 	}
 	if ctx.Logins != nil {
 		ctx.Logins.Close()
+	}
+	if ctx.State != nil {
+		ctx.State.Close()
 	}
 }
