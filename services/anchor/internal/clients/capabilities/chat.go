@@ -7,6 +7,8 @@ type Chat interface {
 	DeliverMessage(models.Message) error
 	DeliverAwayNotice(string) error
 	DeliverTargetSilenced(string) error
+	DeliverTargetBlocked(string) error
+	DeliverTargetFriendOnlyDMs(string) error
 }
 
 type Channels interface {

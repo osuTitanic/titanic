@@ -143,6 +143,14 @@ func (client *OsuClient) DeliverTargetSilenced(targetName string) error {
 	return client.io.WriteTargetIsSilenced(client.adapter, targetName)
 }
 
+func (client *OsuClient) DeliverTargetBlocked(targetName string) error {
+	return client.io.WriteUserDMsBlocked(client.adapter, targetName)
+}
+
+func (client *OsuClient) DeliverTargetFriendOnlyDMs(targetName string) error {
+	return client.io.WriteUserDMsBlocked(client.adapter, targetName)
+}
+
 func (client *OsuClient) DeliverChannelJoined(channel models.Channel) error {
 	return client.io.WriteChannelJoinSuccess(client.adapter, client.resolveChannelName(channel.Name()))
 }

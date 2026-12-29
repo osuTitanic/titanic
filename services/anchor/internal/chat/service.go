@@ -311,8 +311,11 @@ func (service *ChatService) HandlePrivateMessage(sender bancho.Client, content s
 	target := targets[0]
 
 	if target.IsBlocked(sender.Id()) {
+		if cap, ok := bancho.ClientWith[capabilities.Chat](sender); ok {
+			// tell the client that the user they're trying to message has blocked them
+			cap.DeliverTargetBlocked(targetName)
+		}
 		service.logger.Info("Failed to deliver private message", "from", sender.Name(), "to", targetName, "reason", "Target blocked sender")
-		// TODO: Add capability `DeliverTargetBlocked` to notify clients
 		return
 	}
 	if sender.IsBlocked(target.Id()) {
@@ -326,8 +329,11 @@ func (service *ChatService) HandlePrivateMessage(sender bancho.Client, content s
 		sender.Permissions()&(chio.PermissionsPeppy|chio.PermissionsFriend) == 0
 
 	if blockedDMs {
+		if cap, ok := bancho.ClientWith[capabilities.Chat](sender); ok {
+			// tell the client that the user they're trying to message only accepts DMs from friends
+			cap.DeliverTargetFriendOnlyDMs(targetName)
+		}
 		service.logger.Info("Failed to deliver private message", "from", sender.Name(), "to", targetName, "reason", "Friend-only DMs")
-		// TODO: Add capability `DeliverTargetFriendOnlyDMs` to notify clients
 		return
 	}
 	// TODO: what the hell should happen if a sender who has friend-only dms turned on messages a non-friend ???
