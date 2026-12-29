@@ -22,7 +22,7 @@ func main() {
 		os.Exit(healthchecks.RunHttp(os.Args[2:]))
 	}
 
-	logging.SetDefault("titanic", slog.LevelDebug)
+	logging.SetDefault("titanic", slog.LevelInfo)
 
 	app, err := state.NewState(".env")
 	if err != nil {
