@@ -64,14 +64,7 @@ func (service *ChatService) Setup(app *state.State, banchobot BanchoBot, ps *pla
 	service.app = app
 
 	if err := service.filter.Populate(app.Filters); err != nil {
-		return err
-	}
-
-	channels, err := app.Channels.All()
-	if err != nil {
-		// TODO: Add a set of default channels to use as fallback
-		// 		 in case the database has nuked itself
-		return err
+		service.logger.Warn("Failed to populate chat filters", "error", err)
 	}
 
 	// Using async batch writes for storing messages in the database
@@ -88,6 +81,13 @@ func (service *ChatService) Setup(app *state.State, banchobot BanchoBot, ps *pla
 		WriteInterval: 250 * time.Millisecond,
 		BufferSize:    4096,
 	})
+
+	channels, err := app.Channels.All()
+	if err != nil {
+		// TODO: Add a set of default channels to use as fallback
+		// 		 in case the database has nuked itself
+		return err
+	}
 
 	for _, channel := range channels {
 		instance, ok := service.CreateChannel(channel, banchobot)
