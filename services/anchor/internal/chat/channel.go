@@ -102,7 +102,7 @@ func (channel *Channel) CanRead(client models.UserPresence) bool {
 }
 
 func (channel *Channel) CanWrite(client models.UserPresence) bool {
-	// TODO: add our own permissions enum
+	// TODO: refactor this to use permissions.Set
 	if channel.moderated {
 		return client.Permissions()&chio.PermissionsFriend != 0 || client.Permissions()&chio.PermissionsPeppy != 0
 	}

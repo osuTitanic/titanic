@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Lekuruu/chio-go"
 	"github.com/osuTitanic/titanic/internal/batcher"
 	"github.com/osuTitanic/titanic/internal/discord"
 	"github.com/osuTitanic/titanic/internal/schemas"
@@ -319,7 +320,12 @@ func (service *ChatService) HandlePrivateMessage(sender bancho.Client, content s
 		return
 	}
 
-	if target.FriendOnlyDMs() && !target.IsFriend(sender.Id()) {
+	blockedDMs := target.FriendOnlyDMs() && !target.IsFriend(sender.Id()) &&
+		// admins & moderators are able to bypass this
+		// TODO: refactor this to use permissions.Set
+		sender.Permissions()&(chio.PermissionsPeppy|chio.PermissionsFriend) == 0
+
+	if blockedDMs {
 		service.logger.Info("Failed to deliver private message", "from", sender.Name(), "to", targetName, "reason", "Friend-only DMs")
 		// TODO: Add capability `DeliverTargetFriendOnlyDMs` to notify clients
 		return
