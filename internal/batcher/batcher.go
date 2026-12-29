@@ -71,6 +71,7 @@ func New[T any](writeFnBatch func([]T) error, writeFnSingle func(T) error, opts 
 		maxBatch:      maxBatch,
 		writeInterval: writeInterval,
 		writeFnBatch:  writeFnBatch,
+		writeFnSingle: writeFnSingle,
 		logger:        logger,
 		items:         make(chan T, bufferSize),
 		writeCh:       make(chan chan struct{}),
