@@ -147,6 +147,14 @@ func (channel *Channel) Remove(client bancho.Client, kick bool) bool {
 		}
 	}
 
+	if !kick {
+		channel.logger.Info(
+			"User left",
+			"id", client.Id(),
+			"name", client.Name(),
+			"session", client.Session(),
+		)
+	}
 	channel.broadcastPart(client)
 	channel.needsUpdate.Store(true)
 	return true
