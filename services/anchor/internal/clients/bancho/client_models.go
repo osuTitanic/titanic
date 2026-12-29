@@ -194,9 +194,29 @@ func (client *ClientBase) UpdateStats() bool {
 }
 
 func (client *ClientBase) AwayMessage() string {
-	return client.statusAwayMessage
+	return client.awayMessage
 }
 
 func (client *ClientBase) SetAwayMessage(msg string) {
-	client.statusAwayMessage = msg
+	client.awayMessage = msg
+
+	if msg == "" {
+		clear(client.awayViewed)
+	}
+}
+
+func (client *ClientBase) ConsumeAwayMessage(target int32) bool {
+	if client.awayViewed == nil {
+		client.awayViewed = make(map[int32]bool)
+	}
+
+	hasSeen, ok := client.awayViewed[target]
+	hasSeen = ok && hasSeen
+
+	if !hasSeen {
+		client.awayViewed[target] = true
+		return true
+	}
+
+	return false
 }

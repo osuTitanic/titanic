@@ -30,6 +30,8 @@ type Client interface {
 
 	// AwayMessage returns the current /away message that the user has set, empty if unset
 	AwayMessage() string
+	SetAwayMessage(string)
+	ConsumeAwayMessage(int32) bool
 
 	// SetRanking sets the preferred ranking type that the user wants to see in-game
 	SetRanking(constants.RankingType)
@@ -86,13 +88,15 @@ type ClientBase struct {
 	longitude float32
 	latitude  float32
 
+	awayMessage string
+	awayViewed  map[int32]bool // everyone who has seen the away message
+
 	statusAction          uint8
 	statusText            string
 	statusMods            constants.Mods
 	statusMode            constants.Mode
 	statusBeatmapChecksum string
 	statusBeatmapId       int32
-	statusAwayMessage     string
 }
 
 func (client *ClientBase) Close(reason string) error {

@@ -81,11 +81,13 @@ func handleSendMessagePrivate(client *OsuClient, message chio.Message) error {
 
 func handleAwayMessage(client *OsuClient, message chio.Message) error {
 	client.SetAwayMessage(message.Content())
-	// TODO: Send BanchoBot messages
-	// 		 "You have been marked as being away: <message>"
-	// 		 "You are no longer marked as being away"
 
-	// TODO: Add way of tracking who we sent the away message to
+	if client.AwayMessage() != "" {
+		client.app.Bot.ToUser("You have been marked as being away: "+message.Content(), client.Name())
+	} else {
+		client.app.Bot.ToUser("You are no longer marked as being away", client.Name())
+	}
+
 	return nil
 }
 

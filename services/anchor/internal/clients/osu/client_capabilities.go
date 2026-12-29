@@ -2,8 +2,10 @@ package osu
 
 import (
 	"errors"
+	"fmt"
 	"time"
 
+	"github.com/Lekuruu/chio-go"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/capabilities"
 	"github.com/osuTitanic/titanic/services/anchor/internal/models"
 	"github.com/osuTitanic/titanic/services/anchor/internal/server"
@@ -135,8 +137,14 @@ func (client *OsuClient) DeliverMessage(msg models.Message) error {
 	return client.io.WriteMessage(client.adapter, client.resolveChannelMessage(msg))
 }
 
-func (client *OsuClient) DeliverAwayNotice(string) error {
-	return nil // TODO
+func (client *OsuClient) DeliverAwayNotice(msg models.Message) error {
+	formatted := chio.NewMessage(
+		msg.Sender(),
+		fmt.Sprintf("\x01ACTION is away: %s\x01", msg.Content()),
+		msg.Target(),
+		msg.SenderId(),
+	)
+	return client.io.WriteMessage(client.adapter, formatted)
 }
 
 func (client *OsuClient) DeliverTargetSilenced(targetName string) error {

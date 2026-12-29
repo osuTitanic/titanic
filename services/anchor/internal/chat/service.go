@@ -410,6 +410,15 @@ func (service *ChatService) HandlePrivateMessage(sender bancho.Client, content s
 		cap.DeliverMessage(message)
 	}
 
+	// Deliver away message if client has set one
+	if target.AwayMessage() != "" && target.ConsumeAwayMessage(sender.Id()) {
+		cap, ok := bancho.ClientWith[capabilities.Chat](sender)
+		if ok {
+			msg := NewMessage(target, target.AwayMessage(), sender.Name())
+			cap.DeliverAwayNotice(msg)
+		}
+	}
+
 	record := &schemas.DirectMessage{
 		SenderId: int(sender.Id()),
 		TargetId: int(target.Id()),
@@ -417,8 +426,6 @@ func (service *ChatService) HandlePrivateMessage(sender bancho.Client, content s
 		Read:     true, // TODO: Check for mark-as-read support
 	}
 	service.privateMessages.Push(record)
-
-	// TODO: Enqueue away message, if applicable
 }
 
 // Same function as in SessionCollection

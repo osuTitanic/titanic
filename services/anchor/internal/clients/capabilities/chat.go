@@ -5,7 +5,7 @@ import "github.com/osuTitanic/titanic/services/anchor/internal/models"
 type Chat interface {
 	AllowMessage() bool
 	DeliverMessage(models.Message) error
-	DeliverAwayNotice(string) error
+	DeliverAwayNotice(models.Message) error
 	DeliverTargetSilenced(string) error
 	DeliverTargetBlocked(string) error
 	DeliverTargetFriendOnlyDMs(string) error
