@@ -70,5 +70,6 @@ func (bot *BanchoBot) ToUser(message string, target string) {
 }
 
 func (bot *BanchoBot) HandleCommand(sender models.UserInfo, message string) {
-	// ...
+	// TODO: Parse command & log individual command parts here
+	bot.Logger.Info("Command received", "sender", sender.Name(), "message", message)
 }

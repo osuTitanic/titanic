@@ -312,7 +312,10 @@ func (service *ChatService) HandlePrivateMessage(sender bancho.Client, content s
 		return
 	}
 
-	if strings.HasPrefix(content, "!") && sender.Id() != service.banchobot.Id() {
+	redirectToBanchoBot := strings.HasPrefix(content, "!") && sender.Id() != service.banchobot.Id()
+	redirectToBanchoBot = redirectToBanchoBot || target.Id() == service.banchobot.Id()
+
+	if redirectToBanchoBot {
 		service.banchobot.HandleCommand(sender, content)
 		return
 	}
