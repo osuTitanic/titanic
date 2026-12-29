@@ -44,6 +44,10 @@ func (client *OsuClient) DeliverStats(users ...models.UserInfo) error {
 
 func (client *OsuClient) DeliverStatsForced(users ...models.UserInfo) error {
 	for _, user := range users {
+		if user.IsIrc() {
+			continue
+		}
+
 		// Show user with requested ranking (ppv1, ppv2, score, ...)
 		view := client.WithRanking(user)
 
