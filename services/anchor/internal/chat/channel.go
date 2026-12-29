@@ -226,12 +226,8 @@ func (channel *Channel) SendMessage(sender bancho.Client, content string) {
 		if blocked {
 			reason := fmt.Sprintf("Inappropriate discussion in %s", channel.Name())
 
-			_, err := sender.Silence(channel.app, reason, timeout)
-			if err != nil {
+			if _, err := sender.Silence(channel.app, reason, timeout); err != nil {
 				channel.logger.Warn("Failed to silence sender", "sender", sender.Name(), "error", err)
-			}
-			if cap, ok := bancho.ClientWith[capabilities.Notifications](sender); ok {
-				cap.DeliverInfringementDuration(sender.SilenceRemaining())
 			}
 
 			if channel.app == nil {

@@ -7,7 +7,6 @@ import (
 	"github.com/osuTitanic/titanic/internal/constants"
 	"github.com/osuTitanic/titanic/internal/infringements"
 	"github.com/osuTitanic/titanic/internal/state"
-	"github.com/osuTitanic/titanic/services/anchor/internal/clients/capabilities"
 )
 
 func (client *ClientBase) Silence(app *state.State, reason string, duration time.Duration) (until time.Time, err error) {
@@ -26,10 +25,6 @@ func (client *ClientBase) Silence(app *state.State, reason string, duration time
 	if client.user.SilenceEnd == nil {
 		return until, nil
 	}
-	if cap, ok := ClientWith[capabilities.Notifications](client); ok {
-		cap.DeliverInfringementDuration(duration)
-	}
-
 	return *client.user.SilenceEnd, nil
 }
 
@@ -44,10 +39,6 @@ func (client *ClientBase) Unsilence(app *state.State, expired bool) error {
 	if err := infringements.UnsilenceUser(app, client.user, expired); err != nil {
 		return err
 	}
-	if cap, ok := ClientWith[capabilities.Notifications](client); ok {
-		cap.DeliverInfringementDuration(0)
-	}
-
 	client.Reload(app)
 	return nil
 }
@@ -108,10 +99,6 @@ func (client *ClientBase) Restrict(app *state.State, reason string, duration *ti
 	if _, err := infringements.RestrictUser(app, client.user, reason, until, autoban); err != nil {
 		return err
 	}
-	if cap, ok := ClientWith[capabilities.Notifications](client); ok && duration != nil {
-		cap.DeliverInfringementDuration(*duration)
-	}
-
 	client.Reload(app)
 	return nil
 }
@@ -127,10 +114,6 @@ func (client *ClientBase) Unrestrict(app *state.State, restoreScores bool) error
 	if err := infringements.UnrestrictUser(app, client.user, restoreScores); err != nil {
 		return err
 	}
-	if cap, ok := ClientWith[capabilities.Notifications](client); ok {
-		cap.DeliverInfringementDuration(0)
-	}
-
 	client.Reload(app)
 	return nil
 }

@@ -339,10 +339,6 @@ func (service *ChatService) HandlePrivateMessage(sender bancho.Client, content s
 			if _, err := sender.Silence(service.app, reason, timeout); err != nil {
 				service.logger.Warn("Failed to silence sender", "sender", sender.Name(), "error", err)
 			}
-			if cap, ok := bancho.ClientWith[capabilities.Notifications](sender); ok {
-				cap.DeliverInfringementDuration(sender.SilenceRemaining())
-			}
-
 			if err := service.app.Officer.Call(discord.OfficerTagModeration, fmt.Sprintf("Message: %s", content)); err != nil {
 				service.logger.Warn("Failed to notify officer", "error", err)
 			}

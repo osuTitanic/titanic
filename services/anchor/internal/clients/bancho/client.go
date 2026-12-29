@@ -39,6 +39,7 @@ type Client interface {
 
 	Silenced(app *state.State) bool
 	Silence(app *state.State, reason string, duration time.Duration) (time.Time, error)
+	Unsilence(app *state.State, expired bool) error
 	SilenceRemaining() time.Duration
 
 	Restrict(app *state.State, reason string, duration *time.Duration, autoban bool) error
