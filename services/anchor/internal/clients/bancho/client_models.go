@@ -39,8 +39,8 @@ func (client *ClientBase) IsIrc() bool {
 }
 
 func (client *ClientBase) Permissions() (permissions uint8) {
-	if client.permissions != nil {
-		return *client.permissions
+	if client.cachedPermissions != nil {
+		return *client.cachedPermissions
 	}
 	for _, group := range client.user.Groups {
 		if group.Group.BanchoPermissions == nil {
@@ -48,7 +48,7 @@ func (client *ClientBase) Permissions() (permissions uint8) {
 		}
 		permissions |= uint8(*group.Group.BanchoPermissions)
 	}
-	client.permissions = &permissions
+	client.cachedPermissions = &permissions
 	return permissions
 }
 
@@ -61,8 +61,12 @@ func (client *ClientBase) Country() string {
 }
 
 func (client *ClientBase) CountryIndex() uint8 {
-	// TODO: Cache the result of this
-	return uint8(constants.GetCountryIndexFromCode(client.Country()))
+	if client.cachedCountryIndex != nil {
+		return *client.cachedCountryIndex
+	}
+	result := uint8(constants.GetCountryIndexFromCode(client.Country()))
+	client.cachedCountryIndex = &result
+	return result
 }
 
 func (client *ClientBase) City() string {
