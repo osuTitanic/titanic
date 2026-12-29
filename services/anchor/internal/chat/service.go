@@ -61,6 +61,7 @@ func (service *ChatService) Setup(app *state.State, banchobot BanchoBot, ps *pla
 	}
 	service.banchobot = banchobot
 	service.players = ps
+	service.app = app
 
 	if err := service.filter.Populate(app.Filters); err != nil {
 		return err
