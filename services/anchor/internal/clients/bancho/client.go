@@ -41,6 +41,7 @@ type Client interface {
 	BlockedIds() []int32
 	IsFriend(int32) bool
 	IsBlocked(int32) bool
+	FriendOnlyDMs() bool
 
 	Silenced(app *state.State) bool
 	Silence(app *state.State, reason string, duration time.Duration) (time.Time, error)
@@ -278,4 +279,11 @@ func (client *ClientBase) IsBlocked(targetId int32) bool {
 		}
 	}
 	return false
+}
+
+func (client *ClientBase) FriendOnlyDMs() bool {
+	if client.user == nil {
+		return false
+	}
+	return client.user.FriendOnlyDMs
 }

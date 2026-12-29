@@ -113,6 +113,11 @@ func (client *OsuClient) close() {
 		if otherExists := client.app.Players.ByIdExists(client.Id()); !otherExists {
 			client.ClearStatus(client.app.State)
 		}
+
+		// TODO: Update user object with:
+		// - latest activity timestamp
+		// - friend-only dm flag
+		// - preferred ranking
 	})
 }
 
@@ -474,4 +479,11 @@ func (client *OsuClient) SetStatusFull(app *state.State) error {
 		ClientString:  client.Info.Version.String(),
 		ClientHash:    client.Info.Identifier.String(),
 	})
+}
+
+func (client *OsuClient) FriendOnlyDMs() bool {
+	if client.Info.FriendOnlyDMs == nil {
+		return false
+	}
+	return *client.Info.FriendOnlyDMs
 }

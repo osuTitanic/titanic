@@ -319,7 +319,12 @@ func (service *ChatService) HandlePrivateMessage(sender bancho.Client, content s
 		return
 	}
 
-	// TODO: Check friend-only DMs
+	if target.FriendOnlyDMs() && !target.IsFriend(sender.Id()) {
+		service.logger.Info("Failed to deliver private message", "from", sender.Name(), "to", targetName, "reason", "Friend-only DMs")
+		// TODO: Add capability `DeliverTargetFriendOnlyDMs` to notify clients
+		return
+	}
+	// TODO: what the hell should happen if a sender who has friend-only dms turned on messages a non-friend ???
 
 	// Check silence status
 	if sender.Silenced(service.app) {
