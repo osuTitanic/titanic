@@ -6,30 +6,11 @@ import (
 	"github.com/osuTitanic/titanic/internal/batcher"
 	"github.com/osuTitanic/titanic/internal/schemas"
 	"github.com/osuTitanic/titanic/internal/state"
+	"github.com/osuTitanic/titanic/services/anchor/internal/bot"
 	"github.com/osuTitanic/titanic/services/anchor/internal/chat"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
 	"github.com/osuTitanic/titanic/services/anchor/internal/players"
 )
-
-func initializeBanchoBot(app *state.State) (bancho.Client, error) {
-	banchoBotUser, err := app.Users.ById(
-		1,
-		"Stats",
-		"Groups",
-		"Groups.Group",
-		"Relationships",
-		"TargetRelationships",
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	banchoBot := &bancho.ClientBase{Identifier: "127.0.0.1"}
-	banchoBot.SetUser(banchoBotUser, banchoBotUser.PreferredMode)
-	banchoBot.ReloadRankings(app.Rankings)
-	banchoBot.UpdateGeolocation(false, app.Location)
-	return banchoBot, nil
-}
 
 func initializeChatService(app *state.State, bot bancho.Client) (*chat.ChatService, error) {
 	chat := chat.NewChatService()
@@ -38,7 +19,11 @@ func initializeChatService(app *state.State, bot bancho.Client) (*chat.ChatServi
 }
 
 func initializePlayerService() *players.PlayerService {
-	return players.NewPlayerService() // yea, thats basically it
+	return players.NewPlayerService()
+}
+
+func initializeBanchoBot(app *state.State) (bancho.Client, error) {
+	return bot.NewBanchoBot(1, app)
 }
 
 func initializeLoginBatcher(app *state.State) *batcher.Batcher[*schemas.Login] {
