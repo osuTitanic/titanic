@@ -2,7 +2,11 @@ package main
 
 import (
 	"errors"
+	"log/slog"
+	"time"
 
+	"github.com/osuTitanic/titanic/internal/batcher"
+	"github.com/osuTitanic/titanic/internal/schemas"
 	"github.com/osuTitanic/titanic/internal/state"
 	"github.com/osuTitanic/titanic/services/anchor/internal/chat"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
@@ -41,4 +45,27 @@ func initializeChatService(app *state.State, bot bancho.Client) (*chat.ChatServi
 
 func initializePlayerService() *players.PlayerService {
 	return players.NewPlayerService() // yea, thats basically it
+}
+
+func initializeLoginBatcher(app *state.State) *batcher.Batcher[*schemas.Login] {
+	logger := slog.Default().With("component", "batcher/logins")
+
+	return batcher.New(app.Logins.CreateMany, batcher.Options[*schemas.Login]{
+		Name:          "logins",
+		MaxBatch:      100,
+		WriteInterval: 250 * time.Millisecond,
+		BufferSize:    4096,
+		Logger:        logger,
+		OnError: func(batch []*schemas.Login, err error) {
+			logger.Warn(
+				"Batch insert failed, falling back to single inserts",
+				"count", len(batch), "error", err,
+			)
+			for _, login := range batch {
+				if err := app.Logins.Create(login); err != nil {
+					logger.Warn("Failed to store login", "userId", login.UserId, "error", err)
+				}
+			}
+		},
+	})
 }

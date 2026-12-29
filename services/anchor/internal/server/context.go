@@ -3,6 +3,8 @@ package server
 import (
 	"io"
 
+	"github.com/osuTitanic/titanic/internal/batcher"
+	"github.com/osuTitanic/titanic/internal/schemas"
 	"github.com/osuTitanic/titanic/internal/state"
 	"github.com/osuTitanic/titanic/services/anchor/internal/chat"
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
@@ -23,6 +25,7 @@ type AppContext struct {
 	State   *state.State
 	Chat    *chat.ChatService
 	Players *players.PlayerService
+	Logins  *batcher.Batcher[*schemas.Login]
 }
 
 // ConnectionContext contains per-connection (or per-request) state

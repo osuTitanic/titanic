@@ -49,6 +49,9 @@ func main() {
 		slog.Warn("Failed to initialize channels", "error", err)
 	}
 
+	logins := initializeLoginBatcher(app)
+	defer logins.Close()
+
 	players := initializePlayerService()
 	players.Add(bot)
 
@@ -57,6 +60,7 @@ func main() {
 		Bot:     bot,
 		Chat:    chat,
 		Players: players,
+		Logins:  logins,
 	}
 	contextFactory := func() *server.Context {
 		return &server.Context{AppContext: appContext}

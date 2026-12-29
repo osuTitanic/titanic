@@ -287,15 +287,14 @@ func (client *OsuClient) OnLoginReceived(
 	}
 
 	// Store login in database
-	err = client.app.State.Logins.Create(&schemas.Login{
+	ip := client.Identifier
+	loginRecord := &schemas.Login{
 		UserId:  user.Id,
-		Ip:      &client.Identifier,
+		Ip:      &ip,
 		Country: client.Country(),
 		Version: client.Info.Version.String(),
-	})
-	if err != nil {
-		client.Logger.Warn("Failed to store login", "error", err)
 	}
+	client.app.Logins.Push(loginRecord)
 
 	// Broadcast login activity
 	err = client.app.State.BanchoEvents.Login(
