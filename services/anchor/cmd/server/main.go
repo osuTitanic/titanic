@@ -48,6 +48,7 @@ func main() {
 		// 		 service would (technically) work without channels.
 		slog.Warn("Failed to initialize channels", "error", err)
 	}
+	defer chat.Close()
 
 	logins := initializeLoginBatcher(app)
 	defer logins.Close()

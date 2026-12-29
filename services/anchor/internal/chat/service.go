@@ -7,7 +7,9 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
+	"github.com/osuTitanic/titanic/internal/batcher"
 	"github.com/osuTitanic/titanic/internal/discord"
 	"github.com/osuTitanic/titanic/internal/schemas"
 	"github.com/osuTitanic/titanic/internal/state"
@@ -25,6 +27,9 @@ type ChatService struct {
 
 	filter *ChatFilter
 	logger *slog.Logger
+
+	messages        *batcher.Batcher[*schemas.Message]
+	privateMessages *batcher.Batcher[*schemas.DirectMessage]
 }
 
 func NewChatService() *ChatService {
@@ -46,6 +51,23 @@ func (service *ChatService) Setup(app *state.State, banchobot bancho.Client) err
 		return err
 	}
 
+	// Using async batch writes for storing messages in the database
+
+	service.messages = batcher.New(app.Messages.CreateMany, batcher.Options[*schemas.Message]{
+		Name:          "chat_messages",
+		MaxBatch:      100,
+		WriteInterval: 250 * time.Millisecond,
+		BufferSize:    4096,
+		OnError:       batcher.ErrorFallback(app.Messages.Create, service.logger),
+	})
+	service.privateMessages = batcher.New(app.Messages.CreateManyPrivate, batcher.Options[*schemas.DirectMessage]{
+		Name:          "direct_messages",
+		MaxBatch:      100,
+		WriteInterval: 250 * time.Millisecond,
+		BufferSize:    4096,
+		OnError:       batcher.ErrorFallback(app.Messages.CreatePrivate, service.logger),
+	})
+
 	for _, channel := range channels {
 		instance, ok := service.CreateChannel(channel, banchobot)
 		if !ok {
@@ -63,6 +85,15 @@ func (service *ChatService) Setup(app *state.State, banchobot bancho.Client) err
 	return nil
 }
 
+func (service *ChatService) Close() {
+	if service.messages != nil {
+		service.messages.Close()
+	}
+	if service.privateMessages != nil {
+		service.privateMessages.Close()
+	}
+}
+
 /* Regular Channels */
 
 func (service *ChatService) CreateChannel(schema *schemas.Channel, owner models.UserInfo) (*Channel, bool) {
@@ -75,6 +106,7 @@ func (service *ChatService) CreateChannel(schema *schemas.Channel, owner models.
 
 	channel := NewChannel(schema, owner)
 	channel.SetFilter(service.filter)
+	channel.SetMessageWriter(service.messages)
 	if success := service.registerChannel(channel); !success {
 		return nil, false
 	}
@@ -132,6 +164,7 @@ func (service *ChatService) RemoveChannel(name string) bool {
 func (service *ChatService) CreateSpectatorChannel(host SpectatorHost) (*SpectatorChannel, bool) {
 	spec := NewSpectatorChannel(host)
 	spec.SetFilter(service.filter)
+	spec.SetMessageWriter(service.messages)
 
 	service.mu.Lock()
 	old := service.spectatorChannels[host.Id()]
@@ -310,16 +343,14 @@ func (service *ChatService) HandlePrivateMessage(sender bancho.Client, app *stat
 		cap.DeliverMessage(message)
 	}
 
-	err := app.Messages.CreatePrivate(&schemas.DirectMessage{
+	record := &schemas.DirectMessage{
 		SenderId: int(sender.Id()),
 		TargetId: int(target.Id()),
 		Message:  content,
 		Read:     true, // TODO: Check for mark-as-read support
-	})
-	if err != nil {
-		service.logger.Warn("Failed to store private message", "error", err)
 	}
-	// TODO: We should consider offloading database writes to a background task
+	service.privateMessages.Push(record)
+
 	// TODO: Enqueue away message, if applicable
 }
 

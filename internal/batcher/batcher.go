@@ -19,7 +19,6 @@ type Options[T any] struct {
 	BufferSize    int // size of the channel
 	WriteInterval time.Duration
 	OnError       func(batch []T, err error)
-	Logger        *slog.Logger
 }
 
 // Batcher buffers items of type T and flushes them asynchronously in batches.
@@ -45,14 +44,10 @@ func New[T any](writeFn func([]T) error, opts Options[T]) *Batcher[T] {
 	}
 
 	name := opts.Name
-	loggerName := fmt.Sprintf("batcher/%s", name)
+	loggerName := fmt.Sprintf("Batcher/%s", name)
 	if name == "" {
 		name = "default"
 		loggerName = "batcher"
-	}
-	logger := opts.Logger
-	if logger == nil {
-		logger = slog.Default().With("component", loggerName)
 	}
 
 	maxBatch := opts.MaxBatch
@@ -74,7 +69,7 @@ func New[T any](writeFn func([]T) error, opts Options[T]) *Batcher[T] {
 		writeInterval: writeInterval,
 		writeFn:       writeFn,
 		onError:       opts.OnError,
-		logger:        logger,
+		logger:        slog.Default().With("component", loggerName),
 		items:         make(chan T, bufferSize),
 		writeCh:       make(chan chan struct{}),
 	}

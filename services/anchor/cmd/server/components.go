@@ -55,17 +55,6 @@ func initializeLoginBatcher(app *state.State) *batcher.Batcher[*schemas.Login] {
 		MaxBatch:      100,
 		WriteInterval: 250 * time.Millisecond,
 		BufferSize:    4096,
-		Logger:        logger,
-		OnError: func(batch []*schemas.Login, err error) {
-			logger.Warn(
-				"Batch insert failed, falling back to single inserts",
-				"count", len(batch), "error", err,
-			)
-			for _, login := range batch {
-				if err := app.Logins.Create(login); err != nil {
-					logger.Warn("Failed to store login", "userId", login.UserId, "error", err)
-				}
-			}
-		},
+		OnError:       batcher.ErrorFallback(app.Logins.Create, logger),
 	})
 }

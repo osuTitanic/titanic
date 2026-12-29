@@ -1,7 +1,6 @@
 package chat
 
 import (
-	"errors"
 	"fmt"
 	"log/slog"
 	"slices"
@@ -9,6 +8,7 @@ import (
 	"sync/atomic"
 
 	"github.com/Lekuruu/chio-go"
+	"github.com/osuTitanic/titanic/internal/batcher"
 	"github.com/osuTitanic/titanic/internal/discord"
 	"github.com/osuTitanic/titanic/internal/schemas"
 	"github.com/osuTitanic/titanic/internal/state"
@@ -32,6 +32,7 @@ type Channel struct {
 	sessions *bancho.SessionCollection[bancho.Client]
 	logger   *slog.Logger
 	filter   *ChatFilter
+	messages *batcher.Batcher[*schemas.Message]
 
 	needsUpdate atomic.Bool
 }
@@ -85,6 +86,10 @@ func (channel *Channel) SetModerated(moderated bool) {
 
 func (channel *Channel) SetFilter(filter *ChatFilter) {
 	channel.filter = filter
+}
+
+func (channel *Channel) SetMessageWriter(writer *batcher.Batcher[*schemas.Message]) {
+	channel.messages = writer
 }
 
 func (channel *Channel) CanRead(client models.UserPresence) bool {
@@ -265,30 +270,25 @@ func (channel *Channel) broadcastMessage(msg *Message, ignore ...bancho.SessionI
 	}
 }
 
-func (channel *Channel) publishMessage(msg *Message, app *state.State) (err error) {
-	// TODO: We should consider offloading database writes to a background task
-	// 		 Same goes for webhook submission
-
+func (channel *Channel) publishMessage(msg *Message, app *state.State) error {
 	/* Publish to database */
 
-	err = app.Messages.Create(&schemas.Message{
+	record := &schemas.Message{
 		SenderId: int(msg.SenderId()),
 		Target:   msg.Target(),
 		Message:  msg.Content(),
-	})
-	if err != nil {
-		err = fmt.Errorf("database: %w", err)
 	}
+	channel.messages.Push(record)
 
 	/* Publish to webhook */
 
 	if app.Config.ChatWebhookUrl == "" {
 		// disabled
-		return
+		return nil
 	}
 	if !slices.Contains(app.Config.ChatWebhookChannels, channel.Name()) {
 		// channel not mirrored
-		return
+		return nil
 	}
 
 	// Prevent @ mentions from being parsed as mentions
@@ -309,5 +309,10 @@ func (channel *Channel) publishMessage(msg *Message, app *state.State) (err erro
 		Username:  new(msg.Sender()),
 		AvatarURL: new(avatarUrl),
 	}
-	return errors.Join(err, webhook.Post())
+	go func() {
+		if err := webhook.Post(); err != nil {
+			channel.logger.Warn("Failed to post chat webhook", "error", err)
+		}
+	}()
+	return nil
 }
