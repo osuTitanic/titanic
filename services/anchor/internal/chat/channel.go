@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"github.com/Lekuruu/chio-go"
 	"github.com/osuTitanic/titanic/internal/batcher"
@@ -199,13 +200,10 @@ func (channel *Channel) SendMessage(sender bancho.Client, content string, app *s
 	}
 
 	// Check for ratelimits
-	cap, ok := bancho.ClientWith[capabilities.Chat](sender)
-	if !ok {
-		return
-	}
-	if !cap.AllowMessage() {
+	if cap, ok := bancho.ClientWith[capabilities.Chat](sender); ok && !cap.AllowMessage() {
 		channel.logger.Info("Failed to deliver message", "from", sender.Name(), "reason", "Ratelimited")
-		// TODO: Send message from banchobot telling the user to slow down
+		channel.banchobot.ToUser("You are sending messages too fast. Slow down!", sender.Name())
+		sender.Silence(app, "Chat spamming", time.Minute)
 		return
 	}
 

@@ -308,13 +308,10 @@ func (service *ChatService) HandlePrivateMessage(sender bancho.Client, content s
 	}
 
 	// Check for ratelimits
-	cap, ok := bancho.ClientWith[capabilities.Chat](sender)
-	if !ok {
-		return
-	}
-	if !cap.AllowMessage() {
+	if cap, ok := bancho.ClientWith[capabilities.Chat](sender); ok && !cap.AllowMessage() {
 		service.logger.Info("Failed to deliver private message", "from", sender.Name(), "to", targetName, "reason", "Ratelimited")
-		// TODO: Send message from banchobot telling the user to slow down
+		service.banchobot.ToUser("You are sending messages too fast. Slow down!", sender.Name())
+		sender.Silence(service.app, "Chat spamming", time.Minute)
 		return
 	}
 
