@@ -25,6 +25,11 @@ type BanchoBot interface {
 	capabilities.Bot
 }
 
+type ChannelClient interface {
+	bancho.Client
+	capabilities.Channels
+}
+
 type ChatService struct {
 	mu sync.RWMutex
 
@@ -136,7 +141,20 @@ func (service *ChatService) CreateChannel(schema *schemas.Channel, owner models.
 		return nil, false
 	}
 
-	// TODO: deliver channel available to all users
+	// Successfully created the channel
+
+	if !channel.Public() {
+		return channel, true
+	}
+
+	// Let all users know that a new channel exists!
+
+	for client := range service.players.With[ChannelClient]() {
+		if !channel.CanRead(client) {
+			continue
+		}
+		client.DeliverChannelUpdate(channel)
+	}
 	return channel, true
 }
 
