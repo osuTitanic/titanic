@@ -3,7 +3,6 @@ package chat
 import (
 	"errors"
 	"fmt"
-	"iter"
 	"log/slog"
 	"slices"
 	"strings"
@@ -107,7 +106,7 @@ func (service *ChatService) Setup(app *state.State, banchobot BanchoBot, ps *pla
 	}
 
 	// Let BanchoBot join all channels
-	for channel := range service.GetChannels() {
+	for _, channel := range service.GetChannels() {
 		channel.Add(banchobot)
 	}
 	return nil
@@ -150,7 +149,7 @@ func (service *ChatService) CreateChannel(schema *schemas.Channel, owner models.
 
 	// Let all users know that a new channel exists!
 
-	for client := range service.players.With[ChannelClient]() {
+	for _, client := range service.players.With[ChannelClient]() {
 		if !channel.CanRead(client) {
 			continue
 		}
@@ -182,11 +181,11 @@ func (service *ChatService) GetChannel(name string) *Channel {
 	return service.channels[name]
 }
 
-func (service *ChatService) GetChannels() iter.Seq[*Channel] {
+func (service *ChatService) GetChannels() []*Channel {
 	service.mu.RLock()
 	defer service.mu.RUnlock()
 
-	return slices.Values(snapshot(service.channels))
+	return snapshot(service.channels)
 }
 
 func (service *ChatService) RemoveChannel(name string) bool {
@@ -251,11 +250,11 @@ func (service *ChatService) GetSpectatorChannel(hostId int32) *SpectatorChannel 
 	return service.spectatorChannels[hostId]
 }
 
-func (service *ChatService) GetSpectatorChannels() iter.Seq[*SpectatorChannel] {
+func (service *ChatService) GetSpectatorChannels() []*SpectatorChannel {
 	service.mu.RLock()
 	defer service.mu.RUnlock()
 
-	return slices.Values(snapshot(service.spectatorChannels))
+	return snapshot(service.spectatorChannels)
 }
 
 func (service *ChatService) RemoveSpectatorChannel(hostId int32) bool {
@@ -274,7 +273,7 @@ func (service *ChatService) RemoveSpectatorChannel(hostId int32) bool {
 
 func (service *ChatService) RemoveClient(client bancho.Client) {
 	// Remove client from all (public) channels
-	for channel := range service.GetChannels() {
+	for _, channel := range service.GetChannels() {
 		channel.Remove(client, true)
 	}
 
@@ -302,7 +301,7 @@ func (service *ChatService) HandlePrivateMessage(sender bancho.Client, content s
 		return
 	}
 
-	targets := slices.Collect(service.players.ByName(targetName))
+	targets := service.players.ByName(targetName)
 	if len(targets) == 0 {
 		return
 	}

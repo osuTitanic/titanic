@@ -22,7 +22,7 @@ func UpdateChannels(ctx *server.AppContext, logger *slog.Logger) error {
 	var pendingChannels []*chat.Channel
 
 	// Collect all channels that need an update
-	for channel := range ctx.Chat.GetChannels() {
+	for _, channel := range ctx.Chat.GetChannels() {
 		if !channel.Public() {
 			continue
 		}
@@ -36,7 +36,7 @@ func UpdateChannels(ctx *server.AppContext, logger *slog.Logger) error {
 	}
 
 	// Send the update out to all clients who need it
-	for client := range ctx.Players.With[ChannelTarget]() {
+	for _, client := range ctx.Players.With[ChannelTarget]() {
 		for _, channel := range pendingChannels {
 			if !channel.CanRead(client) {
 				continue

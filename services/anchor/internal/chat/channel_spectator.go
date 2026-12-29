@@ -55,7 +55,7 @@ func (channel *SpectatorChannel) Remove(client bancho.Client, kick bool) bool {
 }
 
 func (channel *SpectatorChannel) SendFrames(bundle models.ReplayFrameBundle) {
-	for spectator := range channel.sessions.With[capabilities.Spectator]() {
+	for _, spectator := range channel.sessions.With[capabilities.Spectator]() {
 		spectator.DeliverFrames(bundle)
 	}
 }
@@ -66,7 +66,7 @@ func (channel *SpectatorChannel) broadcastSpectatorJoined(target bancho.Client) 
 	}
 	channel.Host.DeliverSpectatorJoined(target)
 
-	for spectator := range channel.sessions.With[capabilities.Spectator]() {
+	for _, spectator := range channel.sessions.With[capabilities.Spectator]() {
 		spectator.DeliverFellowSpectatorJoined(target)
 	}
 }
@@ -77,7 +77,7 @@ func (channel *SpectatorChannel) broadcastSpectatorPart(target bancho.Client) {
 	}
 	channel.Host.DeliverSpectatorLeft(target)
 
-	for spectator := range channel.sessions.With[capabilities.Spectator]() {
+	for _, spectator := range channel.sessions.With[capabilities.Spectator]() {
 		spectator.DeliverFellowSpectatorLeft(target)
 	}
 }
@@ -88,13 +88,13 @@ func (channel *SpectatorChannel) BroadcastSpectatorCantSpectate(target bancho.Cl
 	}
 	channel.Host.DeliverSpectatorCantSpectate(target)
 
-	for spectator := range channel.sessions.With[capabilities.Spectator]() {
+	for _, spectator := range channel.sessions.With[capabilities.Spectator]() {
 		spectator.DeliverFellowSpectatorCantSpectate(target)
 	}
 }
 
 func (channel *SpectatorChannel) BroadcastStats(target models.UserInfo) {
-	for user := range channel.sessions.With[capabilities.Stats]() {
+	for _, user := range channel.sessions.With[capabilities.Stats]() {
 		user.DeliverStatsForced(target)
 	}
 }

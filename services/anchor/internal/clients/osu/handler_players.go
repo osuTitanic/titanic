@@ -35,14 +35,14 @@ func handlePresenceRequest(client *OsuClient, ids []int32) error {
 		return nil
 	}
 
-	for player := range client.app.Players.ByIdsPrimary(ids) {
+	for _, player := range client.app.Players.ByIdsPrimary(ids) {
 		client.io.WriteUserPresence(client.adapter, client.WithRanking(player))
 	}
 	return nil
 }
 
 func handlePresenceRequestAll(client *OsuClient, _ any) error {
-	users := slices.Collect(client.app.Players.PrimaryWith[models.UserInfo]())
+	users := client.app.Players.PrimaryWith[models.UserInfo]()
 	return client.DeliverUserPresence(users...)
 }
 
@@ -52,7 +52,7 @@ func handleStatsRequest(client *OsuClient, ids []int32) error {
 		return nil
 	}
 
-	for player := range client.app.Players.ByIdsPrimary(ids) {
+	for _, player := range client.app.Players.ByIdsPrimary(ids) {
 		if client.Id() == player.Id() {
 			continue
 		}

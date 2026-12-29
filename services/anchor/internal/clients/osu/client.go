@@ -6,7 +6,6 @@ import (
 	"errors"
 	"io"
 	"log/slog"
-	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -335,11 +334,11 @@ func (client *OsuClient) OnLoginSuccess() {
 	client.io.WriteUserPresence(client.adapter, client.WithRanking(client))
 	client.io.WriteUserStats(client.adapter, client.WithRanking(client))
 
-	users := slices.Collect(client.app.Players.PrimaryWith[models.UserInfo]())
+	users := client.app.Players.PrimaryWith[models.UserInfo]()
 	client.DeliverUserPresence(users...)
 	client.app.Players.Add(client)
 
-	for channel := range client.app.Chat.GetChannels() {
+	for _, channel := range client.app.Chat.GetChannels() {
 		if !channel.Public() {
 			continue
 		}

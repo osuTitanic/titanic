@@ -1,9 +1,7 @@
 package players
 
 import (
-	"iter"
 	"log/slog"
-	"slices"
 	"sync"
 
 	"github.com/osuTitanic/titanic/services/anchor/internal/clients/bancho"
@@ -82,7 +80,7 @@ func (service *PlayerService) BySession(session bancho.SessionId) (bancho.Client
 	return service.sessions.BySession(session)
 }
 
-func (service *PlayerService) ById(id int32) iter.Seq[bancho.Client] {
+func (service *PlayerService) ById(id int32) []bancho.Client {
 	return service.sessions.ById(id)
 }
 
@@ -93,9 +91,9 @@ func (service *PlayerService) ByIdPrimary(id int32) (bancho.Client, bool) {
 	return client, exists
 }
 
-func (service *PlayerService) ByIdsPrimary(ids []int32) iter.Seq[bancho.Client] {
+func (service *PlayerService) ByIdsPrimary(ids []int32) []bancho.Client {
 	if len(ids) == 0 {
-		return slices.Values[[]bancho.Client](nil)
+		return nil
 	}
 
 	service.mu.RLock()
@@ -107,14 +105,14 @@ func (service *PlayerService) ByIdsPrimary(ids []int32) iter.Seq[bancho.Client] 
 	}
 	service.mu.RUnlock()
 
-	return slices.Values(clients)
+	return clients
 }
 
 func (service *PlayerService) ByIdExists(id int32) bool {
 	return service.sessions.ByIdExists(id)
 }
 
-func (service *PlayerService) ByName(name string) iter.Seq[bancho.Client] {
+func (service *PlayerService) ByName(name string) []bancho.Client {
 	return service.sessions.ByName(name)
 }
 
@@ -122,15 +120,15 @@ func (service *PlayerService) ByNameExists(name string) bool {
 	return service.sessions.ByNameExists(name)
 }
 
-func (service *PlayerService) All() iter.Seq[bancho.Client] {
-	return service.sessions.Iter()
+func (service *PlayerService) All() []bancho.Client {
+	return service.sessions.All()
 }
 
-func (service *PlayerService) With[E any]() iter.Seq[E] {
+func (service *PlayerService) With[E any]() []E {
 	return service.sessions.With[E]()
 }
 
-func (service *PlayerService) Primary() iter.Seq[bancho.Client] {
+func (service *PlayerService) Primary() []bancho.Client {
 	service.mu.RLock()
 	defer service.mu.RUnlock()
 
@@ -139,10 +137,10 @@ func (service *PlayerService) Primary() iter.Seq[bancho.Client] {
 		clients = append(clients, client)
 	}
 
-	return slices.Values(clients)
+	return clients
 }
 
-func (service *PlayerService) PrimaryWith[E any]() iter.Seq[E] {
+func (service *PlayerService) PrimaryWith[E any]() []E {
 	service.mu.RLock()
 	defer service.mu.RUnlock()
 
@@ -153,13 +151,13 @@ func (service *PlayerService) PrimaryWith[E any]() iter.Seq[E] {
 		}
 	}
 
-	return slices.Values(clients)
+	return clients
 }
 
 /* Broadcasts */
 
 func (service *PlayerService) BroadcastStats(target models.UserInfo) {
-	for user := range service.With[capabilities.Stats]() {
+	for _, user := range service.With[capabilities.Stats]() {
 		user.DeliverStats(target)
 	}
 	// TODO: Create a smaller subset of users who are required to receive stats
@@ -167,7 +165,7 @@ func (service *PlayerService) BroadcastStats(target models.UserInfo) {
 }
 
 func (service *PlayerService) broadcastPresence(target models.UserInfo) {
-	for user := range service.With[capabilities.Presence]() {
+	for _, user := range service.With[capabilities.Presence]() {
 		user.DeliverUserPresence(target)
 	}
 }
@@ -186,7 +184,7 @@ func (service *PlayerService) broadcastQuit(target models.UserInfo) {
 		}
 	}
 
-	for user := range service.With[capabilities.Presence]() {
+	for _, user := range service.With[capabilities.Presence]() {
 		user.DeliverUserOffline(target, state)
 	}
 }
@@ -199,7 +197,7 @@ func (service *PlayerService) broadcastQuit(target models.UserInfo) {
 func (service *PlayerService) selectPrimary(userId int32) {
 	var best bancho.Client
 
-	for candidate := range service.sessions.ById(userId) {
+	for _, candidate := range service.sessions.ById(userId) {
 		if preferred(candidate, best) {
 			best = candidate
 		}

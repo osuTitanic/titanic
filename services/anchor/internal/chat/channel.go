@@ -258,25 +258,25 @@ func (channel *Channel) SendMessage(sender bancho.Client, content string) {
 }
 
 func (channel *Channel) broadcastJoin(target bancho.Client) {
-	for user := range channel.sessions.With[capabilities.ChannelMembers]() {
+	for _, user := range channel.sessions.With[capabilities.ChannelMembers]() {
 		user.DeliverChannelMemberJoined(channel, target)
 	}
 }
 
 func (channel *Channel) broadcastPart(target bancho.Client) {
-	for user := range channel.sessions.With[capabilities.ChannelMembers]() {
+	for _, user := range channel.sessions.With[capabilities.ChannelMembers]() {
 		user.DeliverChannelMemberLeft(channel, target)
 	}
 }
 
 func (channel *Channel) broadcastRevoked() {
-	for user := range channel.sessions.With[capabilities.Channels]() {
+	for _, user := range channel.sessions.With[capabilities.Channels]() {
 		user.DeliverChannelRevoked(channel.Name())
 	}
 }
 
 func (channel *Channel) broadcastMessage(msg *Message, ignore ...bancho.SessionId) {
-	for session := range channel.sessions.With[capabilities.Chat](ignore...) {
+	for _, session := range channel.sessions.With[capabilities.Chat](ignore...) {
 		session.DeliverMessage(msg)
 	}
 }

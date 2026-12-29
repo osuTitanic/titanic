@@ -14,7 +14,7 @@ type PingTarget interface {
 }
 
 func Ping(ctx *server.AppContext, logger *slog.Logger) error {
-	for client := range ctx.Players.With[PingTarget]() {
+	for _, client := range ctx.Players.With[PingTarget]() {
 		if client.HasTimedOut() {
 			client.Close("Timed out")
 			continue

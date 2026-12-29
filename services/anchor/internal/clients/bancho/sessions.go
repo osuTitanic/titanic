@@ -1,7 +1,6 @@
 package bancho
 
 import (
-	"iter"
 	"slices"
 	"sync"
 
@@ -113,11 +112,11 @@ func (collection *SessionCollection[T]) BySession(session SessionId) (T, bool) {
 	return client, exists
 }
 
-func (collection *SessionCollection[T]) ById(id int32) iter.Seq[T] {
+func (collection *SessionCollection[T]) ById(id int32) []T {
 	collection.mu.RLock()
 	defer collection.mu.RUnlock()
 
-	return slices.Values(snapshot(collection.byUserId[id]))
+	return snapshot(collection.byUserId[id])
 }
 
 func (collection *SessionCollection[T]) ByIdExists(id int32) bool {
@@ -128,16 +127,16 @@ func (collection *SessionCollection[T]) ByIdExists(id int32) bool {
 	return ok
 }
 
-func (collection *SessionCollection[T]) ByName(name string) iter.Seq[T] {
+func (collection *SessionCollection[T]) ByName(name string) []T {
 	collection.mu.RLock()
 	defer collection.mu.RUnlock()
 
 	userId, exists := collection.byName[name]
 	if !exists {
-		return slices.Values[[]T](nil)
+		return nil
 	}
 
-	return slices.Values(snapshot(collection.byUserId[userId]))
+	return snapshot(collection.byUserId[userId])
 }
 
 func (collection *SessionCollection[T]) ByNameExists(name string) bool {
@@ -148,18 +147,18 @@ func (collection *SessionCollection[T]) ByNameExists(name string) bool {
 	return ok
 }
 
-func (collection *SessionCollection[T]) Iter() iter.Seq[T] {
+func (collection *SessionCollection[T]) All() []T {
 	collection.mu.RLock()
 	defer collection.mu.RUnlock()
 
-	return slices.Values(snapshot(collection.bySession))
+	return snapshot(collection.bySession)
 }
 
-func (collection *SessionCollection[T]) With[E any](skip ...SessionId) iter.Seq[E] {
+func (collection *SessionCollection[T]) With[E any](skip ...SessionId) []E {
 	collection.mu.RLock()
 	defer collection.mu.RUnlock()
 
-	return slices.Values(snapshotFunc(collection.bySession, func(sessionId SessionId, session T) (E, bool) {
+	return snapshotFunc(collection.bySession, func(sessionId SessionId, session T) (E, bool) {
 		var zero E
 
 		if len(skip) > 0 && slices.Contains(skip, sessionId) {
@@ -168,7 +167,7 @@ func (collection *SessionCollection[T]) With[E any](skip ...SessionId) iter.Seq[
 
 		typed, ok := any(session).(E)
 		return typed, ok
-	}))
+	})
 }
 
 // Helper functions to create snapshots of our maps
