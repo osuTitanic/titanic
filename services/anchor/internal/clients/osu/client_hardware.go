@@ -135,6 +135,7 @@ func (client *OsuClient) ValidateHardware(user *schemas.User, perms *permissions
 		// so I added a 6 hour cooldown for notifications
 
 		if !client.hasNotificationCooldown(user.Id) {
+			// Notify staff through officer
 			embed := buildMultiaccountingEmbed(
 				app.Config.OsuBaseUrl(),
 				user,
@@ -145,7 +146,13 @@ func (client *OsuClient) ValidateHardware(user *schemas.User, perms *permissions
 				diskVerified,
 			)
 			client.notifyOfficer(embed)
-			// TODO: Notify user too
+
+			const userNotice = "We have found that you are using multiple accounts on this server. " +
+				"Please note that multiaccounting is not allowed, and will result in a ban. " +
+				"If you believe this is a mistake, please contact an admin for further assistance!"
+
+			// Notify user as well
+			client.app.Bot.ToUser(userNotice, client.Name())
 		}
 	}
 

@@ -269,8 +269,7 @@ func (client *OsuClient) OnLoginReceived(
 	if valid, response := client.ValidateClient(permissions); !valid {
 		response += " Scores submitted with this client will not be accepted."
 		client.Logger.Warn("Using unverified client")
-		// TODO: Send message through BanchoBot with `response`
-		// client.DeliverMessage()
+		client.app.Bot.ToUser(response, client.Name())
 	}
 
 	/*
