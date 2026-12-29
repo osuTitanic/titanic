@@ -36,7 +36,6 @@ func handleErrorReport(client *OsuClient, report string) error {
 func handleFriendOnlyDMsToggle(client *OsuClient, enabled bool) error {
 	client.Logger.Info("Toggled friend-only DMs", "enabled", enabled)
 	client.Info.FriendOnlyDMs = &enabled
-	// TODO: Update state in DB
 	return nil
 }
 

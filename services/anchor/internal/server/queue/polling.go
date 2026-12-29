@@ -31,7 +31,6 @@ func (adapter *PollingAdapter) SetOnClose(onClose func()) {
 	adapter.closeMu.Lock()
 	adapter.onClose = onClose
 	adapter.closeMu.Unlock()
-	// TODO: Should we call onClose() if the connection has already been closed?
 }
 
 // Attach sets a new http request body & response writer to this adapter

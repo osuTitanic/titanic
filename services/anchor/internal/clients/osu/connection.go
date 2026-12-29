@@ -59,7 +59,6 @@ func HandleStreamingConnection(ctx *server.Context) {
 		err = client.OnPacketReceived(packet)
 		if err != nil {
 			client.Logger.Error("Failed to handle packet", "err", err)
-			// TODO: Send server error
 		}
 	}
 }
