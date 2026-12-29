@@ -12,11 +12,11 @@ That said, you should not use this if you require a database-generated ID or con
 
 ## Usage
 
-Create a batcher with a write function (e.g. a repository `CreateMany` method), `Push` items from request handlers & `Close()` during shutdown.
+Create a batcher with a batch write function, and a single write function. In case something goes wrong with one item of the batch, it will fallback to single writes. Proceed to `Push` items from request handlers & `Close()` during shutdown.
 
 ```go
 messages := batcher.New(
-	app.Messages.CreateMany,
+	app.Messages.CreateMany, app.Messages.Create,
 	batcher.Options[*schemas.Message]{
 		Name:          "messages",
 		MaxBatch:      100,
@@ -26,7 +26,7 @@ messages := batcher.New(
 )
 defer messages.Close() // <- will write remaining items on shutdown
 
-// Inside a request handler:
+// Inside a request handler
 messages.Push(&schemas.Message{
 	SenderId: senderId,
 	Target:   target,

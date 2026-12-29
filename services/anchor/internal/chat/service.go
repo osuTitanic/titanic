@@ -53,19 +53,17 @@ func (service *ChatService) Setup(app *state.State, banchobot bancho.Client) err
 
 	// Using async batch writes for storing messages in the database
 
-	service.messages = batcher.New(app.Messages.CreateMany, batcher.Options[*schemas.Message]{
-		Name:          "chat_messages",
+	service.messages = batcher.New(app.Messages.CreateMany, app.Messages.Create, batcher.Options[*schemas.Message]{
+		Name:          "ChatMessages",
 		MaxBatch:      100,
 		WriteInterval: 250 * time.Millisecond,
 		BufferSize:    4096,
-		OnError:       batcher.ErrorFallback(app.Messages.Create, service.logger),
 	})
-	service.privateMessages = batcher.New(app.Messages.CreateManyPrivate, batcher.Options[*schemas.DirectMessage]{
-		Name:          "direct_messages",
+	service.privateMessages = batcher.New(app.Messages.CreateManyPrivate, app.Messages.CreatePrivate, batcher.Options[*schemas.DirectMessage]{
+		Name:          "DirectMessages",
 		MaxBatch:      100,
 		WriteInterval: 250 * time.Millisecond,
 		BufferSize:    4096,
-		OnError:       batcher.ErrorFallback(app.Messages.CreatePrivate, service.logger),
 	})
 
 	for _, channel := range channels {

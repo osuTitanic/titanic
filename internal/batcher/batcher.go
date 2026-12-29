@@ -18,7 +18,6 @@ type Options[T any] struct {
 	MaxBatch      int // max size of each batch that will be written
 	BufferSize    int // size of the channel
 	WriteInterval time.Duration
-	OnError       func(batch []T, err error)
 }
 
 // Batcher buffers items of type T and flushes them asynchronously in batches.
@@ -27,8 +26,8 @@ type Batcher[T any] struct {
 	name          string
 	maxBatch      int
 	writeInterval time.Duration
-	writeFn       func([]T) error
-	onError       func([]T, error)
+	writeFnBatch  func([]T) error
+	writeFnSingle func(T) error
 	logger        *slog.Logger
 
 	mu      sync.RWMutex
@@ -38,17 +37,21 @@ type Batcher[T any] struct {
 	wg      sync.WaitGroup
 }
 
-func New[T any](writeFn func([]T) error, opts Options[T]) *Batcher[T] {
-	if writeFn == nil {
-		panic("writeFn is nil")
+func New[T any](writeFnBatch func([]T) error, writeFnSingle func(T) error, opts Options[T]) *Batcher[T] {
+	if writeFnBatch == nil {
+		panic("writeFnBatch is nil")
+	}
+	if writeFnSingle == nil {
+		panic("writeFnSingle is nil")
 	}
 
 	name := opts.Name
 	loggerName := fmt.Sprintf("Batcher/%s", name)
 	if name == "" {
-		name = "default"
-		loggerName = "batcher"
+		name = "Default"
+		loggerName = "Batcher"
 	}
+	logger := slog.Default().With("component", loggerName)
 
 	maxBatch := opts.MaxBatch
 	if maxBatch <= 0 {
@@ -67,9 +70,8 @@ func New[T any](writeFn func([]T) error, opts Options[T]) *Batcher[T] {
 		name:          name,
 		maxBatch:      maxBatch,
 		writeInterval: writeInterval,
-		writeFn:       writeFn,
-		onError:       opts.OnError,
-		logger:        slog.Default().With("component", loggerName),
+		writeFnBatch:  writeFnBatch,
+		logger:        logger,
 		items:         make(chan T, bufferSize),
 		writeCh:       make(chan chan struct{}),
 	}
@@ -188,16 +190,20 @@ func (b *Batcher[T]) run() {
 }
 
 func (b *Batcher[T]) doWrite(batch []T) {
-	if err := b.writeFn(batch); err != nil {
-		if b.onError != nil {
-			b.onError(batch, err)
-			return
-		}
-		b.logger.Error(
-			"Batch write failed",
-			"count", len(batch),
-			"error", err,
-		)
+	if err := b.writeFnBatch(batch); err != nil {
+		b.onError(batch, err)
 		return
+	}
+}
+
+func (b *Batcher[T]) onError(batch []T, err error) {
+	b.logger.Warn(
+		"Batch insert failed, falling back to single inserts",
+		"count", len(batch), "error", err,
+	)
+	for _, msg := range batch {
+		if err := b.writeFnSingle(msg); err != nil {
+			b.logger.Warn("Failed to store item", "error", err)
+		}
 	}
 }

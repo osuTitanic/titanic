@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"log/slog"
 	"time"
 
 	"github.com/osuTitanic/titanic/internal/batcher"
@@ -48,13 +47,10 @@ func initializePlayerService() *players.PlayerService {
 }
 
 func initializeLoginBatcher(app *state.State) *batcher.Batcher[*schemas.Login] {
-	logger := slog.Default().With("component", "batcher/logins")
-
-	return batcher.New(app.Logins.CreateMany, batcher.Options[*schemas.Login]{
-		Name:          "logins",
+	return batcher.New(app.Logins.CreateMany, app.Logins.Create, batcher.Options[*schemas.Login]{
+		Name:          "Logins",
 		MaxBatch:      100,
 		WriteInterval: 250 * time.Millisecond,
 		BufferSize:    4096,
-		OnError:       batcher.ErrorFallback(app.Logins.Create, logger),
 	})
 }
