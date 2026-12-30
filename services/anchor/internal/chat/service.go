@@ -409,6 +409,11 @@ func (service *ChatService) HandlePrivateMessage(sender bancho.Client, content s
 		cap.DeliverMessage(message)
 	}
 
+	// Some messages should not be stored in the database
+	if service.isIgnoredMessage(content) {
+		return
+	}
+
 	// Deliver away message if client has set one
 	if target.AwayMessage() != "" && target.ConsumeAwayMessage(sender.Id()) {
 		cap, ok := bancho.ClientWith[capabilities.Chat](sender)
@@ -425,6 +430,18 @@ func (service *ChatService) HandlePrivateMessage(sender bancho.Client, content s
 		Read:     true, // TODO: Check for mark-as-read support
 	}
 	service.privateMessages.Push(record)
+}
+
+func (service *ChatService) isIgnoredMessage(content string) bool {
+	if service.app == nil {
+		return false
+	}
+	for _, prefix := range service.app.Config.IgnoredMessagePrefixes {
+		if prefix != "" && strings.HasPrefix(content, prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 // Same function as in SessionCollection
