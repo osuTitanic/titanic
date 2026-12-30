@@ -111,6 +111,7 @@ type Config struct {
 	BanchoMaintenance         bool        `env:"BANCHO_MAINTENANCE" envDefault:"false"`
 	AllowMultiaccounting      bool        `env:"ALLOW_MULTIACCOUNTING" envDefault:"false"`
 	AutojoinChannels          StringSlice `env:"AUTOJOIN_CHANNELS" envDefault:"#osu,#announce"`
+	IgnoredMessagePrefixes    StringSlice `env:"IGNORED_MESSAGE_PREFIXES" envDefault:""`
 	BanchoIp                  string      `env:"PUBLIC_BANCHO_IP"`
 	DisableClientVerification bool        `env:"DISABLE_CLIENT_VERIFICATION" envDefault:"true"`
 	BanchoClientCutoff        int         `env:"BANCHO_CLIENT_CUTOFF"`
