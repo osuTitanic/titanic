@@ -15,6 +15,7 @@ import (
 const (
 	benchmarkMaxFramerate = 1_000_000
 	benchmarkMaxScore     = 1_000_000_000
+	benchmarkMaxCPUSpeed  = 20_000
 	benchmarkMaxBodySize  = 64 << 10
 )
 
@@ -106,6 +107,7 @@ type BenchmarkHardware struct {
 	ClientArchitecture *string `json:"client_architecture,omitempty"`
 
 	CPU                     *string `json:"cpu,omitempty"`
+	CPUSpeed                *int64  `json:"cpu_speed,omitempty"`
 	Cores                   *int64  `json:"cores,omitempty"`
 	Threads                 *int64  `json:"threads,omitempty"`
 	GPU                     *string `json:"gpu,omitempty"`
@@ -243,6 +245,9 @@ func (h *BenchmarkHardware) ValidateArchitecture() error {
 }
 
 func (h *BenchmarkHardware) ValidateFullHardware() error {
+	if h.CPUSpeed != nil && (*h.CPUSpeed <= 0 || *h.CPUSpeed > benchmarkMaxCPUSpeed) {
+		return fmt.Errorf("cpu_speed must be between 1 and %d MHz", benchmarkMaxCPUSpeed)
+	}
 	if h.Cores != nil && *h.Cores <= 0 {
 		return fmt.Errorf("cores must be a positive integer")
 	}
